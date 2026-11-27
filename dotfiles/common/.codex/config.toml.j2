@@ -1,15 +1,24 @@
+model = "gpt-6.1-sol"
+model_provider = "ica"
 model_reasoning_effort = "medium"
 
 model_instructions_file = "{{ effective_user_home }}/.config/ai/bootstrap.md"
+
+[model_providers.ica]
+name = "IBM Consulting Advantage"
+base_url = "https://api.servicesessentials.ibm.com"
+env_key = "IBM_ICA_CODEX_API_KEY"
+wire_api = "responses"
 
 [projects."/home/fscotto/AnsiblePlaybook"]
 trust_level = "trusted"
 
 [tui]
 theme = "coldark-dark"
+screen_reader_detection_done = true
 
 [tui.model_availability_nux]
-"gpt-5.6-terra" = 3
+"gpt-6.1-sol" = 4
 
 [features]
 memories = true

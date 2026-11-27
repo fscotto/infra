@@ -61,6 +61,7 @@
         - { path: .agents, mode: "0755" }
         - { path: .config/ai, mode: "0755" }
         - { path: .config/glab-cli, mode: "0700" }
+        - { path: .docker/contexts, mode: "0700" }
 
     - name: Read the WSL Claude account state
       ansible.builtin.slurp:

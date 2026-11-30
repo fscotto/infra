@@ -143,6 +143,23 @@ The dotfile vars follow the same split: `desktop_common_dotfiles` carries mode-i
 - Fedora WSL belongs to `platform_fedora`, `workstation_dev_fedora`, and the shared WSL layer. It must not receive Flatpak or Snap runtimes.
 - Windows applications are installed manually and are not managed from the WSL profile.
 
+## Ecaas/cdp Fedora base migration (Designed, not deployed)
+
+The generated per-project devcontainers run on Fedora 45, but the ecaas and cdp
+devcontainers on deadalus still use the Debian bookworm images. The complete
+final-stage-swap design — every pinned toolchain stage preserved, the
+`devcontainer.json` templates unchanged, the docker-outside-of-docker feature
+to verify — is recorded in `docs/ecaas-cdp-fedora-migration.md`. This section is
+a design record, not authorization to deploy.
+
+- [ ] Authorize the migration and decide the `glab` source: Fedora package or
+  checksum-pinned release tarball.
+- [ ] Implement both Dockerfiles and validate with
+  `ansible-playbook ansible/site.yml --limit deadalus --tags ecaas_devcontainer,cdp_devcontainer --check --diff`,
+  then rebuild and reopen both workspaces on deadalus.
+- [ ] Verify the docker-outside-of-docker feature on the Fedora base; the
+  fallback is copying the Docker CLI from an official `docker:*-cli` stage.
+
 ## Rocky Server Notes
 - DuckDNS support is removed from the server profile, not feature-gated. No updater tasks,
   templates or enablement variables remain. Prometheus uses its static IP and `fscotto.co`;

@@ -83,7 +83,48 @@ func TestProfiles(t *testing.T) {
 			if !strings.HasPrefix(dockerfile, "FROM "+profiles[name].Image+"\n") || !strings.HasSuffix(dockerfile, "USER vscode\n") {
 				t.Fatal("wrong Dockerfile")
 			}
+			if !strings.Contains(dockerfile, "dnf -y --setopt=install_weak_deps=False install") || strings.Contains(dockerfile, "apt-get") || strings.Contains(dockerfile, "python -m pip") {
+				t.Fatal("packages must come from dnf, not apt or system pip")
+			}
+			if !strings.Contains(dockerfile, "useradd --create-home --shell /bin/bash vscode") || !strings.Contains(dockerfile, "NOPASSWD:ALL") {
+				t.Fatal("the vscode user with passwordless sudo must be provisioned")
+			}
 		})
+	}
+}
+func TestLanguageToolchains(t *testing.T) {
+	home, project := setup(t)
+	python, err := generate(project, "python", home, nil, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dockerfile := read(t, filepath.Join(python, "Dockerfile"))
+	if !strings.Contains(dockerfile, "python3 -m venv /opt/python-tools") || !strings.Contains(dockerfile, "pip install --no-cache-dir uv ruff ty") {
+		t.Fatal("python tooling must install into the dedicated venv")
+	}
+	target, err := generate(project, "infra", home, nil, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dockerfile = read(t, filepath.Join(target, "Dockerfile"))
+	if !strings.Contains(dockerfile, "ansible-core ansible-lint yamllint") || strings.Contains(dockerfile, "pip install") {
+		t.Fatal("infra tooling must come from the distro repositories")
+	}
+	target, err = generate(project, "hugo", home, nil, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dockerfile = read(t, filepath.Join(target, "Dockerfile"))
+	if !strings.Contains(dockerfile, "hugo golang nodejs npm") || !strings.Contains(dockerfile, "npm install --global --no-audit --no-fund sass") {
+		t.Fatal("hugo tooling must come from the distro with the Dart Sass CLI")
+	}
+	target, err = generate(project, "c-cpp", home, nil, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dockerfile = read(t, filepath.Join(target, "Dockerfile"))
+	if !strings.Contains(dockerfile, "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope") || strings.Contains(dockerfile, "universal-ctags") {
+		t.Fatal("the c-cpp toolchain must use Fedora package names")
 	}
 }
 func TestSharedConfig(t *testing.T) {

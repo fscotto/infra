@@ -39,7 +39,7 @@ binary installation, and reports that limitation explicitly:
 ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator --check --diff
 ```
 
-Profiles: `c-cpp`, `go`, `rust`, `python`, `node`, `java`, `infra`. They generate
+Profiles: `c-cpp`, `go`, `rust`, `python`, `node`, `java`, `infra`, `hugo`. They generate
 `.devcontainer/devcontainer.json` and `Dockerfile`. The generated
 `customizations.vscode.extensions` list combines the profile extensions, the VS
 Code extension of each selected agent (`cline` → `saoudrizwan.claude-dev`,
@@ -55,17 +55,35 @@ sources, or removes host packages. Existing `.devcontainer` directories are refu
 `--force` replaces only the two generated files, so commit or back up edits first.
 
 The definitions live centrally in the generator; generated files are standalone.
-Regenerate explicitly to take updates. Profile images select a language version
-or release family, not immutable digests; npm agents other than Claude currently
-resolve the latest release at container creation, matching the host lifecycle.
-Agent containers copy Node from the official `docker.io/library/node` image into
-`/usr/local` instead of using the nvm-based node feature, so the
-`sudo npm install` postCreateCommand works in every profile.
-Rebuilds are therefore not bit-for-bit reproducible. Pin image digests and agent
-versions in generated project files when a project requires that guarantee.
-Project-specific dependencies, ports, services and build commands belong in the
-project configuration. The `infra` profile provides Ansible and linters; install
-that project's collection requirements inside it separately.
+Regenerate explicitly to take updates. Every profile builds on the Fedora 45
+base image (`registry.fedoraproject.org/fedora:45`) and installs packages with
+dnf, so the container package set matches the Fedora hosts. Language toolchains
+come from the Fedora repositories and therefore follow that release: `golang`;
+`rust`, `cargo`, `clippy` and `rustfmt`; `python3`; `nodejs npm`; `hugo` with
+`golang` for Hugo Modules and `nodejs npm` for theme asset pipelines;
+`java-21-openjdk-devel` with `maven`; and the C/C++ toolchain (`gcc`, `gcc-c++`,
+`clang`, `clangd`, `cmake`, `gdb`, `valgrind`, `ctags` — Universal Ctags —,
+`cscope`).
+Regenerating after a base-release bump changes those toolchain versions. The
+base image ships no `vscode` user, so the Dockerfile creates it with
+passwordless sudo, which keeps the `sudo npm install` postCreateCommand working
+in every profile. `git-delta` comes from the Fedora repositories instead of the
+checksum-pinned Debian package. Because Fedora's system Python is externally
+managed (PEP 668), the Python profile installs `uv`, `ruff` and `ty` into a
+dedicated `/opt/python-tools` virtual environment exposed on `PATH`; the `infra`
+profile takes `ansible-core`, `ansible-lint` and `yamllint` from the
+repositories, and that project's collection requirements are installed inside it
+separately. The `hugo` profile also installs the Dart Sass CLI globally through
+npm, because current Hugo transpiles SCSS with an external `sass` executable
+that no Hugo package bundles. Agent containers still copy Node from the official
+`docker.io/library/node` image into `/usr/local` instead of using the nvm-based
+node feature. npm agents other than Claude currently resolve the latest release
+at container creation, matching the host lifecycle. Rebuilds are therefore not
+bit-for-bit reproducible. Pin image digests and agent versions in generated
+project files when a project requires that guarantee. Project-specific
+dependencies, ports, services and build commands belong in the project
+configuration. Projects generated before the Fedora switch still target Debian:
+regenerate them with `--force` and rebuild.
 
 ## Shared Git and agents
 

@@ -3,7 +3,6 @@ package main
 
 import (
 	"bytes"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -16,9 +15,6 @@ import (
 	"sort"
 	"strings"
 )
-
-//go:embed delta.Dockerfile
-var deltaDockerfile string
 
 type profile struct {
 	Image, Packages string
@@ -163,24 +159,32 @@ func generate(project, language, home string, selected []string, local []string,
 	if needsNode {
 		dockerfile += "FROM docker.io/library/node:22-bookworm-slim AS node\n"
 	}
-	dockerfile += fmt.Sprintf("FROM %s\nUSER root\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    bash-completion ca-certificates curl fzf git git-lfs gnupg openssh-client ripgrep zoxide %s \\\n    && rm -rf /var/lib/apt/lists/*\n", p.Image, p.Packages)
+	dockerfile += fmt.Sprintf("FROM %s\nUSER root\nRUN dnf -y --setopt=install_weak_deps=False install \\\n    %s %s \\\n    && dnf clean all\n", p.Image, basePackages, p.Packages)
 	if needsNode {
 		dockerfile += "COPY --from=node /usr/local/bin/node /usr/local/bin/node\n"
 		dockerfile += "COPY --from=node /usr/local/lib/node_modules/npm/ /usr/local/lib/node_modules/npm/\n"
 		dockerfile += "RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \\\n    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \\\n    && node --version && npm --version\n"
 	}
-	dockerfile += deltaDockerfile
+	// The Fedora base image ships no vscode user; create it with passwordless
+	// sudo so the npm postCreateCommand works for every selected agent.
+	dockerfile += "RUN useradd --create-home --shell /bin/bash vscode \\\n    && echo 'vscode ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vscode \\\n    && chmod 0440 /etc/sudoers.d/vscode\n"
 	if home != "/home/vscode" {
 		dockerfile += "RUN usermod --home " + quote(home) + " --move-home vscode\n"
 	}
 	// Docker ENV uses its own quoting syntax, rather than shell quoting.
 	envHome, _ := json.Marshal(home)
 	dockerfile += "ENV HOME=" + string(envHome) + "\n"
+	// Fedora's system Python is externally managed (PEP 668), so the Python
+	// tooling lives in a dedicated venv exposed on PATH through /usr/local/bin.
+	// The infra profile takes Ansible and linters from the distro repositories.
 	if language == "python" {
-		dockerfile += "RUN python -m pip install --no-cache-dir uv ruff ty\n"
+		dockerfile += "RUN python3 -m venv /opt/python-tools \\\n    && /opt/python-tools/bin/pip install --no-cache-dir uv ruff ty \\\n    && ln -s /opt/python-tools/bin/uv /opt/python-tools/bin/ruff /opt/python-tools/bin/ty /usr/local/bin/\n"
 	}
-	if language == "infra" {
-		dockerfile += "RUN python -m pip install --no-cache-dir ansible-core ansible-lint yamllint\n"
+	// Fedora's hugo package ships no Sass transpiler; current Hugo always
+	// transpiles SCSS through an external Dart Sass CLI, which the npm sass
+	// package provides on PATH.
+	if language == "hugo" {
+		dockerfile += "RUN npm install --global --no-audit --no-fund sass\n"
 	}
 	// The container installs the profile extensions, the VS Code extension of
 	// every selected agent and the extensions currently installed in the local
@@ -297,7 +301,7 @@ func discoverLocalExtensions(stderr io.Writer) []string {
 func run(args []string, home string, out, stderr io.Writer) error {
 	flags := flag.NewFlagSet("devcontainer", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	language := flags.String("language", "", "c-cpp, go, rust, python, node, java, infra (required)")
+	language := flags.String("language", "", "c-cpp, go, rust, python, node, java, infra, hugo (required)")
 	selection := flags.String("agents", "auto", "auto, none, or comma-separated codex,cline,opencode,claude,gemini")
 	force := flags.Bool("force", false, "Replace the two generated files")
 	flags.Usage = func() {

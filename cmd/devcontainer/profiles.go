@@ -1,13 +1,23 @@
 package main
 
+// fedoraImage pins the release family of the Fedora base image shared by every
+// profile; the language toolchains follow the repositories of that release.
+const fedoraImage = "registry.fedoraproject.org/fedora:45"
+
+// basePackages lists the dnf packages installed in every generated container,
+// independent of the selected language profile. git-delta comes from the
+// Fedora repositories; sudo backs the npm postCreateCommand.
+const basePackages = "bash-completion ca-certificates curl fzf git git-delta git-lfs gnupg2 less openssh-clients procps-ng ripgrep sudo zoxide"
+
 var profiles = map[string]profile{
-	"c-cpp":  {Image: "mcr.microsoft.com/devcontainers/base:bookworm", Packages: "build-essential clang clangd cmake gdb valgrind universal-ctags cscope", Extensions: []string{"ms-vscode.cpptools", "ms-vscode.cmake-tools"}},
-	"go":     {Image: "mcr.microsoft.com/devcontainers/go:1.25-bookworm", Packages: "", Extensions: []string{"golang.go"}},
-	"rust":   {Image: "mcr.microsoft.com/devcontainers/rust:1-bookworm", Packages: "", Extensions: []string{"rust-lang.rust-analyzer"}},
-	"python": {Image: "mcr.microsoft.com/devcontainers/python:3.13-bookworm", Packages: "", Extensions: []string{"ms-python.python", "charliermarsh.ruff"}},
-	"node":   {Image: "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm", Packages: "", Extensions: []string{"esbenp.prettier-vscode"}},
-	"java":   {Image: "mcr.microsoft.com/devcontainers/java:21-bookworm", Packages: "maven", Extensions: []string{"vscjava.vscode-java-pack"}},
-	"infra":  {Image: "mcr.microsoft.com/devcontainers/python:3.13-bookworm", Packages: "shellcheck shfmt", Extensions: []string{"redhat.ansible", "redhat.vscode-yaml"}},
+	"c-cpp":  {Image: fedoraImage, Packages: "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope", Extensions: []string{"ms-vscode.cpptools", "ms-vscode.cmake-tools"}},
+	"go":     {Image: fedoraImage, Packages: "golang", Extensions: []string{"golang.go"}},
+	"rust":   {Image: fedoraImage, Packages: "rust cargo clippy rustfmt", Extensions: []string{"rust-lang.rust-analyzer"}},
+	"python": {Image: fedoraImage, Packages: "python3 python3-pip", Extensions: []string{"ms-python.python", "charliermarsh.ruff"}},
+	"node":   {Image: fedoraImage, Packages: "nodejs npm", Extensions: []string{"esbenp.prettier-vscode"}},
+	"java":   {Image: fedoraImage, Packages: "java-21-openjdk-devel maven", Extensions: []string{"vscjava.vscode-java-pack"}},
+	"infra":  {Image: fedoraImage, Packages: "ansible-core ansible-lint yamllint shellcheck shfmt", Extensions: []string{"redhat.ansible", "redhat.vscode-yaml"}},
+	"hugo":   {Image: fedoraImage, Packages: "hugo golang nodejs npm", Extensions: []string{"budparr.language-hugo-vscode", "bungcip.better-toml"}},
 }
 var agents = map[string]agent{
 	"codex":    {Package: "@openai/codex", Extension: "openai.chatgpt", Paths: []string{".codex"}},

@@ -111,10 +111,17 @@ func generate(project, language, home string, selected []string, local []string,
 	if exists(target) && !force {
 		return "", errors.New(".devcontainer already exists; use --force to replace generated files")
 	}
+	// Shared configuration mounts read-only. The Bash configuration lands at
+	// its host path because the container home equals the generating host's
+	// home, so interactive shells read it directly.
 	paths := []struct {
 		path     string
 		readonly bool
-	}{{".gitconfig", true}, {".config/git", true}, {".gitignore_global", true}, {".config/ai", true}}
+	}{
+		{".gitconfig", true}, {".config/git", true}, {".gitignore_global", true},
+		{".config/ai", true},
+		{".bashrc", true}, {".bashrc.aliases", true}, {".bashrc.d", true},
+	}
 	claude := false
 	for _, name := range selected {
 		a, ok := agents[name]

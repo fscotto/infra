@@ -106,6 +106,14 @@ Git includes, conditional includes and CA paths still need container-compatible
 configuration or additional narrowly scoped mounts. Recreate the container after
 replacing a bind-mounted configuration file atomically on the host.
 
+The full Bash configuration is mounted read-only when present: `~/.bashrc`,
+`~/.bashrc.aliases` and the `~/.bashrc.d` fragment directory land at their host
+paths, so interactive shells in the container use the entire host Bash setup.
+The portable configuration guards every integration (`zoxide`, `fzf`,
+completion, fragment sourcing), so the generated packages cover everything it
+references; shell history stays in the container layer and is not shared with
+the host.
+
 `~/.config/ai` is mounted read-only when present. Selected agents mount their host
 configuration/state directories read-write, including credentials, sessions and
 rules; changes inside the container affect the host. OpenCode also shares its

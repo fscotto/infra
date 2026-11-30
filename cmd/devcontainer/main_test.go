@@ -166,6 +166,54 @@ func TestSharedConfig(t *testing.T) {
 		t.Fatal("agent VS Code extension missing")
 	}
 }
+func TestBashConfigMounts(t *testing.T) {
+	home, project := setup(t)
+	put(t, filepath.Join(home, ".bashrc"), "# bash config")
+	put(t, filepath.Join(home, ".bashrc.aliases"), "# aliases")
+	if err := os.MkdirAll(filepath.Join(home, ".bashrc.d"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	target, err := generate(project, "go", home, nil, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config struct {
+		Mounts []mount
+	}
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, m := range config.Mounts {
+		if !m.ReadOnly {
+			continue
+		}
+		for _, path := range []string{".bashrc", ".bashrc.aliases", ".bashrc.d"} {
+			if m.Target == filepath.Join(home, path) {
+				found[path] = true
+			}
+		}
+	}
+	if len(found) != 3 {
+		t.Fatalf("missing read-only Bash configuration mounts: %v", found)
+	}
+	emptyHome, emptyProject := setup(t)
+	target, err = generate(emptyProject, "go", emptyHome, nil, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config = struct {
+		Mounts []mount
+	}{}
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range config.Mounts {
+		if strings.Contains(m.Target, ".bashrc") {
+			t.Fatalf("mounted an absent Bash configuration file: %s", m.Target)
+		}
+	}
+}
 func TestAgentAndLocalExtensions(t *testing.T) {
 	home, project := setup(t)
 	put(t, filepath.Join(home, ".cline/state/config"), "")

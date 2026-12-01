@@ -60,6 +60,7 @@
         - { path: .cline, mode: "0700" }
         - { path: .agents, mode: "0755" }
         - { path: .config/ai, mode: "0755" }
+        - { path: .bashrc.d, mode: "0755" }
         - { path: .config/glab-cli, mode: "0700" }
         - { path: .docker/contexts, mode: "0700" }
 
@@ -93,6 +94,11 @@
       when: ecaas_claude_account_state.content is defined
       no_log: true
       diff: false
+
+    - name: Inspect the Docker socket shared with the ecaas container
+      ansible.builtin.stat:
+        path: /var/run/docker.sock
+      register: ecaas_docker_socket
 
     - name: Deploy the ecaas dev container configuration
       ansible.builtin.template:

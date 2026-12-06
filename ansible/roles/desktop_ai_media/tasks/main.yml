@@ -175,6 +175,7 @@
         - "{{ desktop_ai_media_root }}"
         - "{{ desktop_ai_media_root }}/input"
         - "{{ desktop_ai_media_root }}/input/voice"
+        - "{{ desktop_ai_media_root }}/input/source_photos"
         - "{{ desktop_ai_media_root }}/output"
         - "{{ desktop_ai_media_root }}/models"
         - "{{ desktop_ai_media_root }}/models/weights"

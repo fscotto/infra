@@ -15,7 +15,10 @@ import uuid
 
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
-SOURCE_NAMES = tuple(f"source{number}.jpg" for number in range(11, 19))
+# Face swap sources live in input/source_photos and every image there is used.
+SOURCE_DIRECTORY = "source_photos"
+# Formats the pinned FaceFusion image workflow can read and write.
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff")
 
 
 def video_url(value):
@@ -46,6 +49,40 @@ def media_file(root, name, *, video=False):
     return path
 
 
+def face_target(root, name):
+    """Resolve a face swap target in input/ and report whether it is an image."""
+    path = media_file(root, name)
+    suffix = path.suffix.lower()
+    if suffix == ".mp4":
+        return path, "video"
+    if suffix in IMAGE_EXTENSIONS:
+        return path, "image"
+    raise ValueError(
+        "The target must be an MP4 video or a JPEG/PNG/WebP/BMP/TIFF image: "
+        + ", ".join(IMAGE_EXTENSIONS))
+
+
+def source_photos(root):
+    """Return every validated face source image in alphabetical order."""
+    directory = root / "input" / SOURCE_DIRECTORY
+    if not directory.is_dir() or directory.is_symlink():
+        raise FileNotFoundError(directory)
+    sources = []
+    for path in sorted(directory.iterdir()):
+        if path.name.startswith("."):
+            continue
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Unexpected entry in input/{SOURCE_DIRECTORY}: {path.name}")
+        if path.suffix.lower() not in IMAGE_EXTENSIONS:
+            raise ValueError(
+                f"Unsupported source photo in input/{SOURCE_DIRECTORY}: {path.name}"
+                f" ({', '.join(IMAGE_EXTENSIONS)})")
+        sources.append(path)
+    if not sources:
+        raise ValueError(f"No source photos in input/{SOURCE_DIRECTORY}")
+    return sources
+
+
 def audio_file(root, name):
     if not name or any(not NAME.fullmatch(part) or part in (".", "..")
                        for part in name.split("/")):
@@ -69,6 +106,43 @@ def run(*command):
     subprocess.run([str(part) for part in command], check=True)
 
 
+FACE_SWAP_PROFILE = (
+    "--processors", "face_swapper", "--face-swapper-model", "hyperswap_1a_256",
+    "--face-swapper-pixel-boost", "256x256", "--face-swapper-weight", "0.5",
+    "--face-detector-model", "yolo_face", "--face-detector-size", "640x640",
+    "--face-detector-angles", "0", "90", "180", "270",
+    "--face-detector-score", "0.5", "--face-selector-mode", "one",
+    "--face-selector-order", "large-small", "--face-selector-gender", "female",
+    "--face-selector-race", "white",
+    "--face-mask-types", "occlusion", "region", "area", "box",
+    "--face-occluder-model", "xseg_1",
+    "--face-parser-model", "bisenet_resnet_34", "--face-mask-blur", "0.3",
+)
+
+FACE_SWAP_VIDEO_OUTPUT = (
+    "--output-video-encoder", "libx264", "--output-video-preset", "veryfast",
+    "--output-video-quality", "80", "--output-video-fps", "30",
+    "--execution-providers", "cpu", "--output-audio-encoder", "aac",
+    "--jobs-path", "/work/state", "--temp-path", "/work/state/tmp",
+)
+
+# Image workflows ignore the video and audio output arguments.
+FACE_SWAP_IMAGE_OUTPUT = (
+    "--output-image-quality", "95",
+    "--execution-providers", "cpu",
+    "--jobs-path", "/work/state", "--temp-path", "/work/state/tmp",
+)
+
+
+def face_swap(launcher, root, sources, target, output, kind):
+    output_args = FACE_SWAP_VIDEO_OUTPUT if kind == "video" else FACE_SWAP_IMAGE_OUTPUT
+    run(launcher, "facefusion", "cli", "headless-run",
+        "--source-paths", *[container_path(root, path) for path in sources],
+        "--target-path", container_path(root, target),
+        "--output-path", container_path(root, output),
+        *FACE_SWAP_PROFILE, *output_args)
+
+
 def has_stream(path, kind):
     result = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
@@ -88,6 +162,23 @@ def duration(path):
         "-of", "default=noprint_wrappers=1:nokey=1", str(path),
     ], check=True, capture_output=True, text=True)
     return float(result.stdout.strip())
+
+
+def image_size(path):
+    result = subprocess.run([
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height", "-of", "json", str(path),
+    ], check=True, capture_output=True, text=True)
+    streams = json.loads(result.stdout).get("streams", [])
+    if len(streams) != 1:
+        raise RuntimeError(f"Missing image stream: {path}")
+    return int(streams[0]["width"]), int(streams[0]["height"])
+
+
+def probe_image(path):
+    width, height = image_size(path)
+    if width < 1 or height < 1:
+        raise RuntimeError(f"Invalid image resolution: {path}")
 
 
 def output_path(root, video, suffix, extension="mp4"):
@@ -210,9 +301,39 @@ def process_split(args, root, launcher, video):
     return target
 
 
+def process_image(args, root, launcher, image):
+    if args.preset != "video-convert":
+        raise ValueError(f"The {args.preset} preset requires an MP4 video")
+    probe_image(image)
+    extension = image.suffix.lower()
+    target = root / "output" / f"{image.stem}-facefusion{extension}"
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    job = root / "output" / f".{image.stem}-facefusion-{args.job_id}"
+    job.mkdir(mode=0o700)
+    print("Working directory:", job, flush=True)
+    sources = source_photos(root)
+    processed = job / f"swapped{extension}"
+    face_swap(launcher, root, sources, image, processed, "image")
+    probe_image(processed)
+    if image_size(processed) != image_size(image):
+        raise RuntimeError(
+            "FaceFusion output resolution differs from the input; refusing a partial result")
+    # Publish only after the processed image passed every check.
+    os.link(processed, target)
+    return target
+
+
 def process(args, root, launcher):
-    video = media_file(root, args.video, video=True)
+    if args.preset == "video-convert":
+        target_path, kind = face_target(root, args.video)
+    else:
+        target_path, kind = media_file(root, args.video, video=True), "video"
+    if kind == "image":
+        return process_image(args, root, launcher, target_path)
+    video = target_path
     probe(video, "video")
+
     if args.preset in ("split", "split-stems"):
         return process_split(args, root, launcher, video)
     if args.preset == "merge":
@@ -253,26 +374,9 @@ def process(args, root, launcher):
         os.link(mixed, target)
     else:
         original_has_audio = has_stream(video, "audio")
-        sources = [media_file(root, name) for name in SOURCE_NAMES]
+        sources = source_photos(root)
         processed = job / "swapped.mp4"
-        run(launcher, "facefusion", "cli", "headless-run",
-            "--source-paths", *[container_path(root, path) for path in sources],
-            "--target-path", container_path(root, video),
-            "--output-path", container_path(root, processed),
-            "--processors", "face_swapper", "--face-swapper-model", "hyperswap_1a_256",
-            "--face-swapper-pixel-boost", "256x256", "--face-swapper-weight", "0.5",
-            "--face-detector-model", "yolo_face", "--face-detector-size", "640x640",
-            "--face-detector-angles", "0", "90", "180", "270",
-            "--face-detector-score", "0.5", "--face-selector-mode", "one",
-            "--face-selector-order", "large-small", "--face-selector-gender", "female",
-            "--face-selector-race", "white",
-            "--face-mask-types", "occlusion", "region", "area", "box",
-            "--face-occluder-model", "xseg_1",
-            "--face-parser-model", "bisenet_resnet_34", "--face-mask-blur", "0.3",
-            "--output-video-encoder", "libx264", "--output-video-preset", "veryfast",
-            "--output-video-quality", "80", "--output-video-fps", "30",
-            "--execution-providers", "cpu", "--output-audio-encoder", "aac",
-            "--jobs-path", "/work/state", "--temp-path", "/work/state/tmp")
+        face_swap(launcher, root, sources, video, processed, "video")
         probe(processed, "video")
         if abs(duration(processed) - duration(video)) > 0.5:
             raise RuntimeError("FaceFusion output duration differs from the input; refusing a partial result")
@@ -314,7 +418,11 @@ def main():
     sub = parser.add_subparsers(dest="preset", required=True)
     for name in ("audio-convert", "video-convert", "merge", "split", "split-stems", "convert"):
         command = sub.add_parser(name)
-        command.add_argument("video", help="MP4 filename inside input/ or HTTP(S) video URL")
+        command.add_argument(
+            "video",
+            help=("MP4 or supported image filename inside input/ or HTTP(S) video URL"
+                  if name == "video-convert" else
+                  "MP4 filename inside input/ or HTTP(S) video URL"))
         if name == "merge":
             command.add_argument("audio", help="unique audio filename in input/ or output/")
     mix = sub.add_parser("mix", help="mix vocal and instrumental audio into one WAV")
@@ -346,6 +454,8 @@ def main():
         video_url(args.video)
         if shutil.which("yt-dlp") is None:
             raise RuntimeError("yt-dlp is required for URL downloads")
+    elif args.preset == "video-convert":
+        face_target(root, args.video)
     else:
         media_file(root, args.video, video=True)
     if not audio_only:
@@ -353,8 +463,7 @@ def main():
     if args.preset == "merge":
         audio_file(root, args.audio)
     if args.preset in ("video-convert", "convert"):
-        for name in SOURCE_NAMES:
-            media_file(root, name)
+        source_photos(root)
     if args.run:
         if remote_video:
             args.video = download_video(root, args.video, args.job_id).name

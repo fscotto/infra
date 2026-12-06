@@ -62,8 +62,12 @@ if tool == "ffmpeg":
     os.execvp("ffmpeg", ["ffmpeg", *[host(arg) for arg in args]])
 if tool == "facefusion":
     (root / "facefusion-args.json").write_text(__import__("json").dumps(args))
-    shutil.copyfile(host(args[args.index("--target-path") + 1]),
-                    host(args[args.index("--output-path") + 1]))
+    target = host(args[args.index("--target-path") + 1])
+    output = host(args[args.index("--output-path") + 1])
+    if os.environ.get("TEST_RESIZE_OUTPUT"):
+        os.execvp("ffmpeg", ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                             "-i", target, "-vf", "scale=32:32", output])
+    shutil.copyfile(target, output)
     raise SystemExit(0)
 if tool == "rvc":
     (root / "rvc-args.json").write_text(__import__("json").dumps(args))
@@ -118,6 +122,20 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
             command += ['-c:a', 'aac', '-shortest']
         subprocess.run([*command, str(video)], check=True)
         return video
+
+    def create_image(self, name):
+        path = self.media / 'input' / name
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+                        '-i', 'color=c=gray:s=64x48:d=1', '-frames:v', '1', str(path)],
+                       check=True)
+        return path
+
+    def create_sources(self, count=8):
+        directory = self.media / 'input/source_photos'
+        directory.mkdir(parents=True, exist_ok=True)
+        for number in range(11, 11 + count):
+            (directory / f'source{number}.jpg').write_bytes(b'source')
+        return directory
 
     def stream_types(self, path):
         probe = subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries',
@@ -295,8 +313,10 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
         self.assertIn('audio-convert', args)
         self.assertIn('video1.mp4', args)
 
-    def test_face_preset_requires_all_sources(self):
+    def test_face_preset_requires_source_photos(self):
         (self.media / 'input/video1.mp4').write_bytes(b'video')
+        self.assertNotEqual(self.launch('preset', 'video-convert', 'video1.mp4').returncode, 0)
+        (self.media / 'input/source_photos').mkdir()
         self.assertNotEqual(self.launch('preset', 'video-convert', 'video1.mp4').returncode, 0)
         self.assertFalse(self.log.exists())
 
@@ -311,8 +331,7 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
                 self.assertEqual(self.launch('preset', name, 'video1.mp4').returncode, 2)
 
     def test_all_url_presets_dispatch_one_background_job(self):
-        for number in range(11, 19):
-            (self.media / f'input/source{number}.jpg').write_bytes(b'source')
+        self.create_sources()
         runner = self.root / 'systemd-run'
         runner.write_text('#!/usr/bin/python3\nimport json,os,sys\n'
                           'open(os.environ["TEST_LOG"], "w").write(json.dumps(sys.argv[1:]))\n')
@@ -401,8 +420,7 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
                 if video.exists():
                     video.unlink()
                 self.create_video(audio=audio)
-                for number in range(11, 19):
-                    (self.media / f'input/source{number}.jpg').write_bytes(b'source')
+                self.create_sources()
                 output = self.media / 'output/video1-facefusion.mp4'
                 if output.exists():
                     output.unlink()
@@ -414,14 +432,14 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
 
     def test_face_preset_uses_requested_options(self):
         self.create_video(audio=True)
-        for number in range(11, 19):
-            (self.media / f'input/source{number}.jpg').write_bytes(b'source')
+        self.create_sources()
         result = self.run_preset(self.fake_media_launcher(), 'video-convert', 'video1.mp4')
         self.assertEqual(result.returncode, 0, result.stderr)
         args = json.loads((self.media / 'facefusion-args.json').read_text())
         source_start = args.index('--source-paths') + 1
         self.assertEqual(args[source_start:source_start + 8],
-                         [f'/work/input/source{number}.jpg' for number in range(11, 19)])
+                         [f'/work/input/source_photos/source{number}.jpg'
+                          for number in range(11, 19)])
         expected = {
             '--processors': ['face_swapper'],
             '--face-swapper-model': ['hyperswap_1a_256'],
@@ -453,10 +471,129 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
                 start = args.index(flag) + 1
                 self.assertEqual(args[start:start + len(values)], values)
 
+    def test_face_preset_accepts_images_and_keeps_their_format(self):
+        self.create_sources()
+        for name in ('photo1.png', 'photo2.jpg'):
+            with self.subTest(name=name):
+                image = self.create_image(name)
+                before = image.read_bytes()
+                result = self.run_preset(self.fake_media_launcher(), 'video-convert', name,
+                                         job_id=f'test-{image.stem}')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                output = self.media / f'output/{image.stem}-facefusion{image.suffix}'
+                self.assertTrue(output.is_file())
+                self.assertEqual(self.stream_types(output), {'video'})
+                self.assertEqual(image.read_bytes(), before)
+                args = json.loads((self.media / 'facefusion-args.json').read_text())
+                self.assertEqual(args[args.index('--target-path') + 1], f'/work/input/{name}')
+                self.assertEqual(
+                    args[args.index('--output-path') + 1],
+                    f'/work/output/.{image.stem}-facefusion-test-{image.stem}'
+                    f'/swapped{image.suffix}')
+                self.assertEqual(args[args.index('--output-image-quality') + 1], '95')
+                for flag in ('--output-video-encoder', '--output-video-preset',
+                             '--output-video-quality', '--output-video-fps',
+                             '--output-audio-encoder'):
+                    self.assertNotIn(flag, args)
+
+    def test_face_image_is_published_only_after_validation(self):
+        self.create_image('photo1.png')
+        self.create_sources()
+        self.env['TEST_RESIZE_OUTPUT'] = '1'
+        result = self.run_preset(self.fake_media_launcher(), 'video-convert', 'photo1.png')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('resolution differs', result.stderr)
+        self.assertFalse((self.media / 'output/photo1-facefusion.png').exists())
+
+    def test_face_image_dispatches_background_job(self):
+        self.create_image('photo1.png')
+        self.create_sources()
+        runner = self.root / 'systemd-run'
+        runner.write_text('#!/usr/bin/python3\nimport json,os,sys\n'
+                          'open(os.environ["TEST_LOG"], "w").write(json.dumps(sys.argv[1:]))\n')
+        runner.chmod(0o755)
+        result = self.launch('preset', 'video-convert', 'photo1.png')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = json.loads(self.log.read_text())
+        self.assertIn('--user', args)
+        self.assertEqual(args[-2:], ['video-convert', 'photo1.png'])
+        self.assertTrue(args[-3].startswith('ai-media-preset-'))
+        self.assertFalse((self.media / 'output/photo1-facefusion.png').exists())
+
+    def test_face_image_rejects_existing_result(self):
+        self.create_image('photo1.png')
+        self.create_sources()
+        fake = self.fake_media_launcher()
+        result = self.run_preset(fake, 'video-convert', 'photo1.png')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.media / 'output/photo1-facefusion.png'
+        published = output.read_bytes()
+        repeated = self.run_preset(fake, 'video-convert', 'photo1.png', job_id='repeat')
+        self.assertNotEqual(repeated.returncode, 0)
+        self.assertEqual(output.read_bytes(), published)
+        self.assertFalse((self.media / 'output/.photo1-facefusion-repeat').exists())
+
+    def test_face_image_requires_source_photos(self):
+        self.create_image('photo1.png')
+        self.assertNotEqual(self.launch('preset', 'video-convert', 'photo1.png').returncode, 0)
+        (self.media / 'input/source_photos').mkdir()
+        self.assertNotEqual(self.launch('preset', 'video-convert', 'photo1.png').returncode, 0)
+        self.assertFalse(self.log.exists())
+
+    def test_face_preset_uses_every_present_source_photo(self):
+        self.create_video()
+        directory = self.create_sources(3)
+        (directory / '.hidden.jpg').write_bytes(b'hidden')
+        result = self.run_preset(self.fake_media_launcher(), 'video-convert', 'video1.mp4')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = json.loads((self.media / 'facefusion-args.json').read_text())
+        start = args.index('--source-paths') + 1
+        self.assertEqual(args[start:start + 3],
+                         [f'/work/input/source_photos/source{number}.jpg'
+                          for number in (11, 12, 13)])
+        self.assertNotIn('/work/input/source_photos/.hidden.jpg', args)
+
+    def test_face_preset_rejects_unsupported_source_files(self):
+        (self.media / 'input/video1.mp4').write_bytes(b'video')
+        directory = self.create_sources(1)
+        (directory / 'notes.txt').write_bytes(b'notes')
+        result = self.launch('preset', 'video-convert', 'video1.mp4')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Unsupported source photo', result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_face_preset_rejects_unexpected_source_entries(self):
+        (self.media / 'input/video1.mp4').write_bytes(b'video')
+        directory = self.create_sources(1)
+        (directory / 'nested').mkdir()
+        (directory / 'linked.jpg').symlink_to(self.media / 'input/video1.mp4')
+        result = self.launch('preset', 'video-convert', 'video1.mp4')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Unexpected entry', result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_face_image_rejects_unsupported_targets(self):
+        (self.media / 'input/photo1.heic').write_bytes(b'image')
+        (self.media / 'input/photo1.gif').write_bytes(b'image')
+        self.create_sources()
+        for name in ('photo1.heic', 'photo1.gif', 'missing.png'):
+            with self.subTest(name=name):
+                self.assertNotEqual(self.launch('preset', 'video-convert', name).returncode, 0)
+        self.assertFalse(self.log.exists())
+
+    def test_other_video_presets_stay_mp4_only(self):
+        self.create_image('photo1.png')
+        self.create_audio('input/audio.wav')
+        self.create_sources()
+        for preset, extra in (('audio-convert', []), ('split', []), ('split-stems', []),
+                              ('merge', ['audio.wav']), ('convert', [])):
+            with self.subTest(preset=preset):
+                self.assertNotEqual(self.launch('preset', preset, 'photo1.png', *extra).returncode, 0)
+        self.assertFalse(self.log.exists())
+
     def test_complete_preset_downloads_and_combines_both_results(self):
         fixture = self.create_video(audio=True)
-        for number in range(11, 19):
-            (self.media / f'input/source{number}.jpg').write_bytes(b'source')
+        self.create_sources()
         self.fake_downloader(fixture)
         result = self.run_preset(self.fake_media_launcher(), 'convert',
                                  'https://example.org/video', job_id='test')
@@ -497,8 +634,7 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
     def test_all_presets_download_url_before_processing(self):
         fixture = self.create_video(audio=True)
         self.fake_downloader(fixture)
-        for number in range(11, 19):
-            (self.media / f'input/source{number}.jpg').write_bytes(b'source')
+        self.create_sources()
         audio = self.media / 'input/audio.wav'
         subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-i',
                         str(fixture), '-vn', str(audio)], check=True)
@@ -532,8 +668,7 @@ shutil.copyfile(os.environ["TEST_DOWNLOAD_FIXTURE"], destination)
     def test_convert_also_accepts_local_video_without_download(self):
         fixture = self.create_video(audio=True)
         self.fake_downloader(fixture)
-        for number in range(11, 19):
-            (self.media / f'input/source{number}.jpg').write_bytes(b'source')
+        self.create_sources()
         result = self.run_preset(self.fake_media_launcher(), 'convert', fixture.name)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.log.exists())

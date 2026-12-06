@@ -18,7 +18,8 @@ il disco se il comando segnala un errore.
 ## Preset disponibili
 
 Tutti i preset video accettano un nome MP4 locale oppure un URL HTTP(S).
-I file locali vanno in `~/.local/share/ai-media/input/`. I preset avviano un servizio
+`video-convert` accetta anche un'immagine locale. I file locali vanno in
+`~/.local/share/ai-media/input/`. I preset avviano un servizio
 `systemd --user` e tornano subito; FaceFusion e RVC restano nei container
 offline. Il terminale stampa il nome del job e il comando per seguirne i log.
 
@@ -27,9 +28,10 @@ offline. Il terminale stampa il nome del job e il comando per seguirne i log.
 # vocale con mia_voce e restituisce solo l'audio finale mixato.
 ai-media preset audio-convert video1.mp4
 
-# 2. Applica source11.jpg ... source18.jpg al video: conserva l'audio
-# originale se presente, altrimenti produce un video senza audio.
+# 2. Applica tutte le foto di input/source_photos/ al video, oppure a un'immagine:
+# conserva l'audio originale se presente, altrimenti produce un video senza audio.
 ai-media preset video-convert video1.mp4
+ai-media preset video-convert foto1.jpg
 
 # 3. Unisce un video in input/ con un audio presente in input/ oppure output/.
 ai-media preset merge video1.mp4 audio.wav
@@ -94,6 +96,33 @@ background come gli altri preset e usa solo FFmpeg nel container offline.
 Gli audio devono essere univoci tra `input/` e `output/`; percorsi assoluti,
 `..`, link simbolici e URL audio non sono accettati.
 
+## Foto sorgente dei volti
+
+`video-convert` e `convert` prendono i volti sorgente da
+`~/.local/share/ai-media/input/source_photos/`: vengono usate **tutte** le
+immagini presenti, in ordine alfabetico e senza un numero fisso.
+
+```bash
+ls ~/.local/share/ai-media/input/source_photos/
+# 01-fronte.jpg  02-profilo.jpg  03-sorriso.jpg
+ai-media preset video-convert video1.mp4      # usa tutte e tre
+```
+
+Regole della cartella:
+
+- serve almeno una immagine: cartella assente o vuota blocca il preset prima
+  di creare il job;
+- formati accettati: JPG/JPEG, PNG, WebP, BMP e TIFF (gli stessi del workflow
+  immagine di FaceFusion); HEIC non è supportato;
+- i file nascosti (nome che inizia con `.`) vengono ignorati;
+- qualsiasi altro file, symlink o sottocartella nella directory fa fallire il
+  comando con un errore esplicito, così nessuna foto viene esclusa in silenzio;
+- le foto non vengono mai modificate: `input/` è montato in sola lettura nel
+  container.
+
+I vecchi `input/source11.jpg`–`input/source18.jpg` non sono più letti: per
+continuare a usarli, spostali dentro `input/source_photos/`.
+
 ## Video da URL
 
 Per ogni preset video si può sostituire il nome del video con un URL tra virgolette:
@@ -133,15 +162,51 @@ grande, filtri `female` e `white`, maschere `occlusion region area box` con
 80 e 30 fps. L'audio originale viene ripristinato separatamente quando esiste.
 
 Risultati: `output/video1-mia_voce.wav`, `output/video1-facefusion.mp4` e
-`output/video1-unito.mp4`. Il preset `convert` crea
+`output/video1-unito.mp4`; per un'immagine `output/foto1-facefusion.<estensione>`.
+Il preset `convert` crea
 `output/video1-completo.mp4` (o `output/download-<ID>-completo.mp4` da URL),
-mantenendo anche l'audio e il video intermedi. Richiede `source11.jpg`–`source18.jpg`
-in `input/` e un video che contenga audio. **Solo il download** tramite
+mantenendo anche l'audio e il video intermedi. Richiede almeno una foto in
+`input/source_photos/` e un video che contenga audio. **Solo il download** tramite
 `yt-dlp` usa la rete; non usa la configurazione o i cookie personali di
 `yt-dlp` e non scarica playlist. I file esistenti non vengono sovrascritti. Il
 primo e il secondo preset conservano i passaggi intermedi in una sottocartella
 `.video1-...` di `output/`, utile per diagnosi e recupero; non viene rimossa
 automaticamente.
+
+## Face swap su un'immagine
+
+`video-convert` accetta anche un'immagine locale in `input/`, non solo un MP4:
+
+```bash
+ai-media preset video-convert foto1.jpg
+```
+
+Il tipo viene rilevato dall'estensione del file: `.mp4` usa il flusso video,
+mentre JPG, JPEG, PNG, WebP, BMP e TIFF usano il workflow immagine di
+FaceFusion. Le foto in `input/source_photos/` restano obbligatorie e il profilo
+dei volti è lo stesso del video (HyperSwap 1a 256, rilevatore `yolo_face`,
+selezione `one` per volto grande, filtri e maschere
+`xseg_1`/`bisenet_resnet_34`), con qualità immagine 95.
+
+Il risultato è `output/<nome>-facefusion.<estensione originale>` (per esempio
+`output/foto1-facefusion.jpg`), pubblicato solo dopo i controlli: nessun
+passaggio audio, nessun mux FFmpeg e nessun controllo di durata, ma
+l'immagine prodotta deve essere leggibile e avere le stesse dimensioni
+dell'input. Se FaceFusion restituisce dimensioni diverse, il risultato non
+viene pubblicato. Gli intermedi restano nella sottocartella nascosta
+`.foto1-facefusion-<job>` di `output/`; l'originale in `input/` non viene
+modificato e un risultato già esistente non viene sovrascritto. Parte in
+background come gli altri preset.
+
+Limiti: le immagini passate come URL non sono accettate (scaricare prima il
+file in `input/`), HEIC/HEIF non è decodificato da FaceFusion al commit
+pinnato (convertirlo in JPG o PNG prima) e le foto con orientamento EXIF
+ruotato possono non essere rilevate, perché il rilevamento avviene sui pixel
+grezzi.
+
+Gli altri preset video (`audio-convert`, `split`, `split-stems`, `merge`) e
+`convert` restano MP4-only: `convert` richiede un video con traccia audio e
+rifiuta quindi le immagini.
 
 Per controllare un job, usare il nome stampato dal comando:
 
@@ -155,5 +220,7 @@ voci maschili e femminili e non separa parlanti sovrapposti. L'elaborazione è
 in background, **non** più rapida della capacità della CPU. I nomi dei video locali
 devono essere semplici, senza percorsi; gli audio possono indicare sottocartelle
 relative a `input/` o `output/`. Se lo stesso audio
-è in `input/` e `output/`, il comando rifiuta l'ambiguità. Tutti i video di
-input dei preset devono essere MP4 con un nome diverso dal risultato atteso.
+è in `input/` e `output/`, il comando rifiuta l'ambiguità. Tutti i target dei
+preset devono avere un nome semplice e diverso dal risultato atteso; solo il
+target di `video-convert` può essere un'immagine, mentre gli altri video devono
+essere MP4.

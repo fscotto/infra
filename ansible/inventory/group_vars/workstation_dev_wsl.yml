@@ -11,9 +11,11 @@ workstation_dev_wsl_packages:
   - helm
   # Fedora ships the kubectl client binary in the kubernetes-client package.
   - kubernetes-client
+  - ollama
   - pinentry-curses
   - python3-pip
   - tmux
+  - zstd
 
 # Maven version pinned in the devcontainer images; update it deliberately.
 workstation_maven_version: 3.9.16

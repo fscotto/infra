@@ -95,12 +95,20 @@
       no_log: true
       diff: false
 
+    - name: Inspect the WSL local time zone shared with the ecaas container
+      ansible.builtin.stat:
+        path: /etc/localtime
+      register: workstation_localtime
+
     - name: Inspect the Docker socket shared with the ecaas container
       ansible.builtin.stat:
         path: /var/run/docker.sock
       register: ecaas_docker_socket
 
     - name: Deploy the ecaas dev container configuration
+      vars:
+        workstation_devcontainer_timezone: >-
+          {{ workstation_localtime.stat.lnk_source | default('UTC') | regex_replace('^.*/zoneinfo/', '') }}
       ansible.builtin.template:
         src: ecaas-devcontainer.json.j2
         dest: "{{ workstation_ecaas_workspace }}/.devcontainer/devcontainer.json"

@@ -9,6 +9,7 @@
   "remoteUser": "vscode",
   "updateRemoteUserUID": true,
   "containerEnv": {
+    "TZ": {{ workstation_devcontainer_timezone | to_json }},
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
     "HISTFILE": "/home/vscode/.bash_history.d/history"
   },

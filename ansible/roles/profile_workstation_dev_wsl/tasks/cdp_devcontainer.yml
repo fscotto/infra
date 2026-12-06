@@ -68,9 +68,23 @@
         - { path: .cline, mode: "0700" }
         - { path: .agents, mode: "0755" }
         - { path: .config/ai, mode: "0755" }
+        - { path: .bashrc.d, mode: "0755" }
         - { path: .config/glab-cli, mode: "0700" }
 
+    - name: Inspect the WSL local time zone shared with the cdp container
+      ansible.builtin.stat:
+        path: /etc/localtime
+      register: workstation_localtime
+
+    - name: Inspect the Docker socket shared with the cdp container
+      ansible.builtin.stat:
+        path: /var/run/docker.sock
+      register: ecaas_docker_socket
+
     - name: Deploy the cdp dev container configuration
+      vars:
+        workstation_devcontainer_timezone: >-
+          {{ workstation_localtime.stat.lnk_source | default('UTC') | regex_replace('^.*/zoneinfo/', '') }}
       ansible.builtin.template:
         src: cdp-devcontainer.json.j2
         dest: "{{ workstation_cdp_workspace }}/.devcontainer/devcontainer.json"

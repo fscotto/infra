@@ -81,6 +81,24 @@ These were observed on a real Bluefin DX VM, not assumed:
 5. **App ids differ between RPM and Flatpak.** Replicating a grid layout or a
    dock requires remapping ids, and the layout must be written after the
    applications are installed: GNOME Shell recomputes it when the app set changes.
+6. **A Ptyxis custom command of `tmux` breaks container shells.** Ptyxis runs the
+   profile command for every terminal, including "open a shell in a container".
+   With `use-custom-command=true` and `custom-command='tmux'`, a container that
+   does not ship tmux fails before the shell starts:
+
+   ```
+   crun: executable file `tmux` not found in $PATH
+   ```
+
+   The exported settings therefore ship `use-custom-command=false`; the
+   `custom-command` value is kept so re-enabling it is a single toggle. If tmux
+   on the host matters more than container parity, use a command that degrades
+   instead of failing:
+
+   ```
+   sh -c "command -v tmux >/dev/null 2>&1 && exec tmux || exec ${SHELL:-/bin/sh} -l"
+   ```
+
 
 ## Validation
 

@@ -27,7 +27,9 @@ end
 -- Open a command in a separate terminal window and detach from it.
 function M.detach(command)
   local argv
-  if vim.env.TMUX and vim.env.TMUX_PANE then
+  -- TMUX/TMUX_PANE are inherited by the resident container, where tmux is usually
+  -- absent: checking the variable alone hands crun a missing executable.
+  if vim.env.TMUX and vim.env.TMUX_PANE and vim.fn.executable("tmux") == 1 then
     argv = { "tmux", "split-window", "-h", "-t", vim.env.TMUX_PANE, command }
   elseif vim.fn.executable("gnome-terminal") == 1 then
     argv = { "gnome-terminal", "--", "sh", "-lc", command }

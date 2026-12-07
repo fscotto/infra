@@ -306,6 +306,11 @@ func TestNeovimSupport(t *testing.T) {
 	if dockerfile := read(t, filepath.Join(target, "Dockerfile")); !strings.Contains(dockerfile, nvimPackages) {
 		t.Fatalf("missing Neovim packages: %s", dockerfile)
 	}
+	// :DCNvim hands the command to tmux as soon as TMUX_PANE is inherited, so the
+	// resident container needs the binary, not only the environment variable.
+	if dockerfile := read(t, filepath.Join(target, "Dockerfile")); !strings.Contains(dockerfile, " tmux") {
+		t.Fatal("--nvim must install tmux for the resident Neovim workflow")
+	}
 	config.Mounts, config.ContainerEnv = nil, nil
 	if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
 		t.Fatal(err)

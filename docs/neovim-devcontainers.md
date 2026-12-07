@@ -87,6 +87,11 @@ devcontainer exec --docker-path podman --workspace-folder ~/src/my-project nvim 
 
 `:DCNvim` opens a separate terminal window (tmux pane, `gnome-terminal`, `foot`,
 `kitty` or `alacritty`) because a Neovim UI cannot be nested inside another. The
+tmux branch requires the `tmux` executable, not just an inherited `TMUX_PANE`:
+the resident container inherits the host environment, so checking the variable
+alone asks crun to exec a binary the image does not have. `--nvim` therefore
+installs `tmux` inside the container, and every other branch already probes with
+`executable()`. The
 session uses the managed host configuration through a read-only mount, so
 `lazy-lock.json` cannot be rewritten from the container: update plugins on the
 host. Plugin checkouts, compiled treesitter parsers, Mason packages, undo

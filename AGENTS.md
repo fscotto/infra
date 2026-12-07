@@ -665,5 +665,5 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
   Validate with `ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator --check --diff`;
   check mode skips compilation and binary installation explicitly.
 - `--nvim` is opt-in and only adds what the resident workflow needs: `neovim fd-find gcc make
-  unzip lazygit nodejs npm` plus the `nvimTrees` mounts and `DEVCONTAINER=1`. Absent host trees
+  unzip lazygit nodejs npm tmux` plus the `nvimTrees` mounts and `DEVCONTAINER=1`. Absent host trees
   are reported, never created, so generation cannot leave root-owned directories in the home.

@@ -1,2 +1,5 @@
 # DuckDNS runtime files contain a rendered Vault token and must stay on the host.
 /dotfiles/server/duckdns/
+
+# Python bytecode from the offline test suite.
+__pycache__/

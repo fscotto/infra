@@ -53,6 +53,10 @@ Code (in Fedora WSL on deadalus) and choose **Reopen in Container**. The generat
 never builds or starts a container, selects a Docker context, modifies application
 sources, or removes host packages. Existing `.devcontainer` directories are refused;
 `--force` replaces only the two generated files, so commit or back up edits first.
+Never keep a stale unsaved editor tab for either generated file: saving it
+silently reverts the regenerated content, which has already reinstated the
+broken Fedora `dnf` line and has dropped the pinned `shfmt` install once.
+After regenerating, close or revert such tabs before rebuilding containers.
 
 The definitions live centrally in the generator; generated files are standalone.
 Regenerate explicitly to take updates. Every profile builds on the Fedora 45
@@ -87,6 +91,19 @@ project files when a project requires that guarantee. Project-specific
 dependencies, ports, services and build commands belong in the project
 configuration. Projects generated before the Fedora switch still target Debian:
 regenerate them with `--force` and rebuild.
+
+Opening a generated `infra` container shows a redhat.ansible warning until
+dismissed: "Python environment discovery is degraded (PET binary missing)".
+The Ansible extension probes for `python-env-tools/bin/pet` inside the
+`ms-python.vscode-python-envs` install directory, which the universal VSIX
+installed inside dev containers does not carry; the working PET binary lives
+in the `ms-python.python` package instead. Discovery is not actually broken:
+the delegated environments run completes and finds `/usr/bin/python3`, the
+only Python the infra profile installs. Keep the Environments extension
+delegation enabled, dismiss the warning with "Don't show again" (the flag
+persists for the container's lifetime and reappears once after a full
+rebuild), and do not click "Disable Environments Extension", which would push
+the Ansible extension onto the discovery path it just reported as degraded.
 
 ## Shared Git and agents
 

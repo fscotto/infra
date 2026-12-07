@@ -25,7 +25,6 @@
         "redhat.vscode-xml",
         "redhat.vscode-yaml",
         "saoudrizwan.claude-dev",
-        "redhat.ansible",
         "vscodevim.vim"
       ]
     }

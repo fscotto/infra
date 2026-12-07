@@ -89,6 +89,13 @@ func TestProfiles(t *testing.T) {
 			if !strings.Contains(dockerfile, "useradd --create-home --shell /bin/bash vscode") || !strings.Contains(dockerfile, "NOPASSWD:ALL") {
 				t.Fatal("the vscode user with passwordless sudo must be provisioned")
 			}
+			hasShfmtDownload := strings.Contains(dockerfile, "https://github.com/mvdan/sh/releases/download/")
+			if name == "infra" && !hasShfmtDownload {
+				t.Fatal("the infra profile must install the checksum-pinned shfmt release")
+			}
+			if name != "infra" && hasShfmtDownload {
+				t.Fatal("the shfmt install must stay limited to the infra profile")
+			}
 		})
 	}
 }
@@ -107,8 +114,22 @@ func TestLanguageToolchains(t *testing.T) {
 		t.Fatal(err)
 	}
 	dockerfile = read(t, filepath.Join(target, "Dockerfile"))
-	if !strings.Contains(dockerfile, "ansible-core ansible-lint yamllint") || strings.Contains(dockerfile, "pip install") {
-		t.Fatal("infra tooling must come from the distro repositories")
+	if !strings.Contains(dockerfile, "ansible-core ansible-lint yamllint shellcheck") || strings.Contains(dockerfile, "pip install") {
+		t.Fatal("the infra repository tooling must stay in the dnf install")
+	}
+	lines := strings.Split(dockerfile, "\n")
+	for i := 0; i+1 < len(lines); i++ {
+		if strings.Contains(lines[i], "install_weak_deps") &&
+			slices.Contains(strings.Fields(lines[i+1]), "shfmt") {
+			t.Fatal("shfmt has no Fedora package and must not go through dnf")
+		}
+	}
+	shfmtAsset := "https://github.com/mvdan/sh/releases/download/" + shfmtVersion + "/shfmt_" + shfmtVersion + "_linux_${shfmt_arch}"
+	if !strings.Contains(dockerfile, shfmtAsset) ||
+		!strings.Contains(dockerfile, shfmtAmd64SHA) ||
+		!strings.Contains(dockerfile, shfmtArm64SHA) ||
+		!strings.Contains(dockerfile, "| sha256sum --check -") {
+		t.Fatal("shfmt must be the checksum-pinned upstream release")
 	}
 	target, err = generate(project, "hugo", home, nil, nil, true)
 	if err != nil {

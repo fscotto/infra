@@ -71,9 +71,12 @@ in every profile. `git-delta` comes from the Fedora repositories instead of the
 checksum-pinned Debian package. Because Fedora's system Python is externally
 managed (PEP 668), the Python profile installs `uv`, `ruff` and `ty` into a
 dedicated `/opt/python-tools` virtual environment exposed on `PATH`; the `infra`
-profile takes `ansible-core`, `ansible-lint` and `yamllint` from the
-repositories, and that project's collection requirements are installed inside it
-separately. The `hugo` profile also installs the Dart Sass CLI globally through
+profile takes `ansible-core`, `ansible-lint`, `yamllint` and `shellcheck` from
+the repositories, and that project's collection requirements are installed inside it
+separately. Fedora carries no `shfmt` package, so the infra profile installs the
+checksum-pinned upstream `mvdan/sh` release binary for `x86_64` and `aarch64`
+instead; update the pinned version and digests in the generator to upgrade it.
+The `hugo` profile also installs the Dart Sass CLI globally through
 npm, because current Hugo transpiles SCSS with an external `sass` executable
 that no Hugo package bundles. Agent containers still copy Node from the official
 `docker.io/library/node` image into `/usr/local` instead of using the nvm-based

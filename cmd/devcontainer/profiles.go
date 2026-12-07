@@ -9,6 +9,16 @@ const fedoraImage = "registry.fedoraproject.org/fedora:45"
 // Fedora repositories; sudo backs the npm postCreateCommand.
 const basePackages = "bash-completion ca-certificates curl fzf git git-delta git-lfs gnupg2 less openssh-clients procps-ng ripgrep sudo zoxide"
 
+// Fedora ships no shfmt package, so the infra profile installs the upstream
+// mvdan/sh release binary instead, checksum-pinned per architecture exactly
+// like the other non-repository tools. Update the version and both digests
+// together from https://github.com/mvdan/sh/releases.
+const (
+	shfmtVersion  = "v3.15.0"
+	shfmtAmd64SHA = "f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41"
+	shfmtArm64SHA = "80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a"
+)
+
 var profiles = map[string]profile{
 	"c-cpp":  {Image: fedoraImage, Packages: "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope", Extensions: []string{"ms-vscode.cpptools", "ms-vscode.cmake-tools"}},
 	"go":     {Image: fedoraImage, Packages: "golang", Extensions: []string{"golang.go"}},
@@ -16,7 +26,7 @@ var profiles = map[string]profile{
 	"python": {Image: fedoraImage, Packages: "python3 python3-pip", Extensions: []string{"ms-python.python", "charliermarsh.ruff"}},
 	"node":   {Image: fedoraImage, Packages: "nodejs npm", Extensions: []string{"esbenp.prettier-vscode"}},
 	"java":   {Image: fedoraImage, Packages: "java-21-openjdk-devel maven", Extensions: []string{"vscjava.vscode-java-pack"}},
-	"infra":  {Image: fedoraImage, Packages: "ansible-core ansible-lint yamllint shellcheck shfmt", Extensions: []string{"redhat.ansible", "redhat.vscode-yaml"}},
+	"infra":  {Image: fedoraImage, Packages: "ansible-core ansible-lint yamllint shellcheck", Extensions: []string{"redhat.ansible", "redhat.vscode-yaml"}},
 	"hugo":   {Image: fedoraImage, Packages: "hugo golang nodejs npm", Extensions: []string{"budparr.language-hugo-vscode", "bungcip.better-toml"}},
 }
 var agents = map[string]agent{

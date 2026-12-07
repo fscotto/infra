@@ -193,6 +193,21 @@ func generate(project, language, home string, selected []string, local []string,
 	if language == "hugo" {
 		dockerfile += "RUN npm install --global --no-audit --no-fund sass\n"
 	}
+	// Fedora ships no shfmt package, so the infra profile installs the
+	// checksum-pinned upstream release binary instead; shfmtVersion and the
+	// two digests in profiles.go pin the linux release assets.
+	if language == "infra" {
+		dockerfile += "RUN case \"$(uname -m)\" in \\\n" +
+			"      x86_64) shfmt_arch=amd64; shfmt_sha256=" + shfmtAmd64SHA + " ;; \\\n" +
+			"      aarch64) shfmt_arch=arm64; shfmt_sha256=" + shfmtArm64SHA + " ;; \\\n" +
+			"      *) echo \"unsupported architecture for shfmt: $(uname -m)\" >&2; exit 1 ;; \\\n" +
+			"    esac \\\n" +
+			"    && curl --fail --location --silent --show-error --output /usr/local/bin/shfmt \\\n" +
+			"      https://github.com/mvdan/sh/releases/download/" + shfmtVersion + "/shfmt_" + shfmtVersion + "_linux_${shfmt_arch} \\\n" +
+			"    && echo \"${shfmt_sha256}  /usr/local/bin/shfmt\" | sha256sum --check - \\\n" +
+			"    && chmod 0755 /usr/local/bin/shfmt \\\n" +
+			"    && shfmt --version\n"
+	}
 	// The container installs the profile extensions, the VS Code extension of
 	// every selected agent and the extensions currently installed in the local
 	// VS Code, captured at generation time. Regenerate to refresh the local set.

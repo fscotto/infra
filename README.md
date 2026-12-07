@@ -684,7 +684,7 @@ favorites keep their order. Run the playbook from an active GNOME session.
 
 The version and per-architecture SHA-256 digests are pinned in
 `ansible/inventory/group_vars/fedora.yml`; update both together from the official
-[Desktop release](https://github.com/cline/cline/releases/tag/desktop-v0.0.49).
+[Desktop release](https://github.com/cline/cline/releases/tag/desktop-v0.0.51).
 Only the checksum-verified local RPM installation disables DNF signature
 checking; no repository policy is changed. The Cline VS Code extension and
 npm-managed CLIs are independent of this app.

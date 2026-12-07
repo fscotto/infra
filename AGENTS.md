@@ -61,6 +61,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
   - AI desktop apps lifecycle: `ansible-playbook ansible/site.yml --limit ikaros --tags chatgpt,opencode_desktop,cline_desktop --check --diff`
   - Mail bootstrap: `sh -n scripts/bootstrap_mail.sh` and `shellcheck scripts/bootstrap_mail.sh`
   - Thunderbird iCloud profile: `ansible-playbook ansible/site.yml --limit ikaros --tags thunderbird --check --diff`
+  - Ptyxis terminal command (falls back to the login shell when tmux is absent): `ansible-playbook ansible/site.yml --limit ikaros --tags ptyxis --check --diff`
   - Server NPM Quadlet: `systemctl status prometheus-npm.service`; the Compose fallback is retired.
   - Explicit Prometheus legacy cleanup (destructive only without check mode):
     `ansible-playbook ansible/site.yml --limit prometheus --tags server_legacy_cleanup --check --diff -e server_legacy_cleanup=true`
@@ -122,6 +123,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
   - `dotfiles/desktop/.config/niri/config.kdl` and `session-env` deployed via `desktop_niri_dotfiles` (Niri / Wayland)
 - Void Niri lives in `profile_desktop_niri`, gated on `'niri' in desktop_sessions_enabled`; it installs the `emptty` `niri.desktop` session, the `/usr/local/bin/start-niri` launcher, and the xdg-desktop-portal config, mirroring `profile_desktop_sway`.
 - Fedora GNOME (`desktop_gnome`) assumes GNOME comes from the Fedora Workstation base install; Ansible deploys shared desktop dotfiles and git/GPG config for `ikaros` and `nymph`, not GNOME settings.
+- One GNOME setting is managed on purpose: the Ptyxis profile terminal command (`desktop_ptyxis_custom_command`, tag `ptyxis`). Ptyxis runs it for every terminal, including a shell opened inside a container, where a bare `tmux` aborts with `crun: executable file tmux not found in $PATH`; the declared command starts tmux when it exists and otherwise falls back to the login shell.
 - `profile_desktop_gnome` first discovers configured Thunderbird accounts in both `~/.thunderbird` and `~/.config/thunderbird` and selects an existing profile without changing its account settings. Only if no account exists does it seed a new iCloud IMAP/SMTP profile with CalDAV and CardDAV through a non-overwriting `user.js`. Registry changes preserve other profiles and create backups; Thunderbird must be closed. The bootstrap address comes from `vault_icloud_email` and the app-specific password is never stored by Ansible.
 - Do not switch or restart the display manager during a playbook run from an active graphical session.
 - `nymph` is the Fedora/GNOME laptop target; keep GNOME settings unmanaged for now and add host-specific tuning only after real use.

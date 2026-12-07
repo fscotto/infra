@@ -293,3 +293,8 @@
   tags: [cline_desktop]
   ansible.builtin.import_tasks: cline_desktop.yml
   when: cline_desktop_install_enabled | default(false) | bool
+
+- name: Configure the Ptyxis terminal command
+  tags: [gnome, ptyxis]
+  ansible.builtin.import_tasks: ptyxis.yml
+  when: desktop_ptyxis_use_custom_command | default(false) | bool

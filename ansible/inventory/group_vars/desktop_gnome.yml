@@ -169,3 +169,10 @@ vscode_keybindings:
   - key: alt+j
     command: workbench.action.togglePanel
     when: terminalFocus
+
+# Ptyxis runs the profile command for every terminal window, including the shell
+# it opens inside a container, where a bare `tmux` aborts with
+# "crun: executable file tmux not found in $PATH". This command keeps tmux where
+# it exists and falls back to the login shell where it does not.
+desktop_ptyxis_use_custom_command: true
+desktop_ptyxis_custom_command: 'sh -c "command -v tmux >/dev/null 2>&1 && exec tmux || exec ${SHELL:-/bin/sh} -l"'

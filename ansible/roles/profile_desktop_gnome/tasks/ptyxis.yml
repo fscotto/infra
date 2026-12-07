@@ -1,0 +1,73 @@
+---
+# Ptyxis runs the profile command for every terminal window, including the shell
+# it opens inside a container. A bare `tmux` command there aborts before the
+# shell starts with "crun: executable file tmux not found in $PATH", so the
+# declared command keeps tmux where it exists and falls back to the login shell.
+- name: Read the desktop user account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ username }}"
+
+- name: Check the desktop session bus
+  ansible.builtin.stat:
+    path: "/run/user/{{ getent_passwd[username][1] }}/bus"
+  register: profile_desktop_gnome_session_bus
+
+- name: Report that no graphical session is available
+  ansible.builtin.debug:
+    msg: >-
+      No session bus for {{ username }}; the Ptyxis terminal command was not
+      configured. Log in graphically and re-run with --tags ptyxis.
+  when: not profile_desktop_gnome_session_bus.stat.exists
+
+- name: Read the Ptyxis default profile
+  community.general.dconf:
+    key: /org/gnome/Ptyxis/default-profile-uuid
+    state: read
+  become: true
+  become_user: "{{ username }}"
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ getent_passwd[username][1] }}/bus"
+  register: profile_desktop_gnome_ptyxis_profile
+  changed_when: false
+  failed_when: false
+  when: profile_desktop_gnome_session_bus.stat.exists
+
+- name: Report when Ptyxis is not installed
+  ansible.builtin.debug:
+    msg: >-
+      Ptyxis is not installed (no org.gnome.Ptyxis default profile); skipping
+      the terminal command configuration.
+  when:
+    - profile_desktop_gnome_session_bus.stat.exists
+    - profile_desktop_gnome_ptyxis_profile.value | default('') | length < 3
+
+- name: Configure the Ptyxis profile terminal command
+  community.general.dconf:
+    key: >-
+      /org/gnome/Ptyxis/Profiles/{{ profile_desktop_gnome_ptyxis_profile.value
+      | trim("'") }}/custom-command
+    value: "'{{ desktop_ptyxis_custom_command }}'"
+    state: present
+  become: true
+  become_user: "{{ username }}"
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ getent_passwd[username][1] }}/bus"
+  when:
+    - profile_desktop_gnome_session_bus.stat.exists
+    - profile_desktop_gnome_ptyxis_profile.value | default('') | length >= 3
+
+- name: Enable the Ptyxis profile terminal command
+  community.general.dconf:
+    key: >-
+      /org/gnome/Ptyxis/Profiles/{{ profile_desktop_gnome_ptyxis_profile.value
+      | trim("'") }}/use-custom-command
+    value: "{{ desktop_ptyxis_use_custom_command | bool }}"
+    state: present
+  become: true
+  become_user: "{{ username }}"
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ getent_passwd[username][1] }}/bus"
+  when:
+    - profile_desktop_gnome_session_bus.stat.exists
+    - profile_desktop_gnome_ptyxis_profile.value | default('') | length >= 3

@@ -27,6 +27,7 @@ fedora_desktop_packages:
   - dnsmasq
   - thunderbird
   - fastfetch
+  - fd-find
   - poppler-glib
   - poppler-utils
   - fontconfig-devel
@@ -43,9 +44,11 @@ fedora_desktop_packages:
   - libubsan
   - libX11-devel
   - libXft-devel
+  - lazygit
   - meld
   - mpv
   - nextcloud-client
+  - neovim
   - pdfarranger
   - pinentry-gnome3
   - plocate
@@ -104,6 +107,20 @@ desktop_gnome_dotfiles:
     src: .config/autostart/Nextcloud.desktop
     dest: .config/autostart/Nextcloud.desktop
     mode: "0644"
+
+# Neovim/LazyVim is the container-oriented editing surface; Emacs stays the
+# declared authoring editor. Only the host is provisioned: the default workflow
+# keeps Neovim on the host and runs build/test/LSP tooling inside the dev
+# container through the official Dev Container CLI.
+# The `*-container` trees feed the opt-in resident model
+# (`devcontainer-gen --nvim`), which mounts them at the host Neovim paths so the
+# container never shares plugin, parser or Mason state with the host.
+nvim_bootstrap_enabled: true
+nvim_dotfiles:
+  - name: Neovim LazyVim configuration
+    src: .config/nvim/
+    dest: .config/nvim/
+    mode: preserve
 
 # Thunderbird is provisioned from a seeded profile plus a managed user.js:
 # Existing Thunderbird accounts are reused without changing their preferences.

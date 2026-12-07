@@ -542,6 +542,20 @@ Emacs è abilitato sui profili Fedora/GNOME e workstation; la configurazione can
 ansible-playbook ansible/site.yml --limit <host> --tags emacs -e emacs_enabled=true
 ```
 
+## Neovim e devcontainer
+
+I desktop Fedora/GNOME ricevono anche una configurazione LazyVim in
+`~/.config/nvim` con supporto ai dev container tramite la CLI ufficiale Dev
+Container. Il flusso predefinito tiene Neovim sull'host ed esegue build, test e
+shell nel container del progetto (`:DCUp`, `:DCExec`, `:DCShell`); il flusso
+"residente" opzionale esegue Neovim stesso dentro un container generato con
+`devcontainer-gen --nvim`. Emacs resta l'editor di authoring. Dettagli in
+[docs/neovim-devcontainers.md](docs/neovim-devcontainers.md):
+
+```bash
+ansible-playbook ansible/site.yml --limit ikaros --tags nvim --check --diff
+```
+
 La configurazione finale di una macchina è ottenuta combinando più livelli.
 
 ```text
@@ -774,6 +788,7 @@ Allo stato attuale `ansible/site.yml` espone questi tag:
 | `sway` | sessione/configurazione sway / SwayFX (Wayland) | desktop Void |
 | `niri` | sessione/configurazione Niri (Wayland) | desktop Void |
 | `npm` | installazione pacchetti npm globali | Fedora/GNOME, desktop Void, WSL |
+| `nvim` | configurazione Neovim/LazyVim e directory di runtime | Fedora/GNOME desktop |
 | `nvidia` | componenti NVIDIA desktop | desktop Void |
 | `packages` | installazione e aggiornamento pacchetti | tutti i profili |
 | `podman` | integrazione Podman Compose e Quadlet rootless | server |

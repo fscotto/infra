@@ -32,7 +32,7 @@
       - -trimpath
       - -buildvcs=false
       - -o
-      - "{{ devcontainer_generator_build_dir }}/devcontainer"
+      - "{{ devcontainer_generator_build_dir }}/{{ devcontainer_generator_install_name }}"
       - .
     chdir: "{{ devcontainer_generator_build_dir }}/src"
   become_user: "{{ username }}"
@@ -48,17 +48,41 @@
 
 - name: Install devcontainer generator in the user PATH
   ansible.builtin.copy:
-    src: "{{ devcontainer_generator_build_dir }}/devcontainer"
+    src: "{{ devcontainer_generator_build_dir }}/{{ devcontainer_generator_install_name }}"
     remote_src: true
-    dest: "{{ user_home }}/.local/bin/devcontainer"
+    dest: "{{ user_home }}/.local/bin/{{ devcontainer_generator_install_name }}"
     owner: "{{ username }}"
     group: "{{ user_group }}"
     mode: "0755"
   when: not ansible_check_mode
 
+# Desired state, not a one-off migration: a generator binary named devcontainer
+# in ~/.local/bin would shadow the official CLI, because that directory precedes
+# /usr/local/bin in PATH.
+- name: Keep the official CLI name free of the project generator
+  ansible.builtin.file:
+    path: "{{ user_home }}/.local/bin/devcontainer"
+    state: absent
+  when: devcontainer_generator_install_name != "devcontainer"
+
+- name: Install the official Dev Container CLI
+  community.general.npm:
+    name: "{{ devcontainer_generator_cli_npm_package }}@{{ devcontainer_generator_cli_npm_version }}"
+    global: true
+    state: present
+
+- name: Install the engine-aware Dev Container CLI wrapper
+  ansible.builtin.copy:
+    src: dc
+    dest: "{{ devcontainer_generator_cli_wrapper_path }}"
+    owner: "{{ username }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+
 - name: Explain devcontainer generator check-mode behavior
   ansible.builtin.debug:
     msg: >-
       Check mode validates package and source deployment only. Compilation and
-      installation of {{ user_home }}/.local/bin/devcontainer require a normal run.
+      installation of {{ user_home }}/.local/bin/{{ devcontainer_generator_install_name }}
+      require a normal run.
   when: ansible_check_mode

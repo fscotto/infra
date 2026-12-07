@@ -1,4 +1,4 @@
-// Command devcontainer generates project configurations sharing host Git and agent state.
+// Command devcontainer-gen generates project configurations sharing host Git and agent state.
 package main
 
 import (
@@ -30,6 +30,22 @@ type mount struct {
 	Source   string `json:"source"`
 	Target   string `json:"target"`
 	ReadOnly bool   `json:"readOnly"`
+}
+
+// nvimTree describes one host tree bind-mounted into a Neovim-enabled container.
+// The host configuration stays authoritative and read-only; plugin checkouts,
+// parser builds, Mason installs, state and cache use container-specific host
+// trees so they never mix with the host's own Neovim data.
+type nvimTree struct {
+	path, dest string
+	readonly   bool
+}
+
+var nvimTrees = []nvimTree{
+	{".config/nvim", ".config/nvim", true},
+	{".local/share/nvim-container", ".local/share/nvim", false},
+	{".local/state/nvim-container", ".local/state/nvim", false},
+	{".cache/nvim-container", ".cache/nvim", false},
 }
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
@@ -77,7 +93,7 @@ func selectAgents(selection, home string) ([]string, error) {
 	return result, nil
 }
 
-func generate(project, language, home string, selected []string, local []string, force bool) (string, error) {
+func generate(project, language, home string, selected []string, local []string, force, nvim bool) (string, error) {
 	p, ok := profiles[language]
 	if !ok {
 		return "", fmt.Errorf("unknown language %q", language)
@@ -157,6 +173,22 @@ func generate(project, language, home string, selected []string, local []string,
 			mounts = append(mounts, mount{"bind", "${localEnv:HOME}/" + item.path, destination, item.readonly})
 		}
 	}
+	// Neovim support is opt-in and serves the resident model, where Neovim runs
+	// inside the container. Absent host trees are skipped here and reported by
+	// run(), so generation never creates root-owned directories.
+	if nvim {
+		for _, item := range nvimTrees {
+			if !exists(filepath.Join(home, item.path)) {
+				continue
+			}
+			mounts = append(mounts, mount{
+				Type:     "bind",
+				Source:   "${localEnv:HOME}/" + item.path,
+				Target:   filepath.Join(home, item.dest),
+				ReadOnly: item.readonly,
+			})
+		}
+	}
 	// The devcontainers node feature ships an nvm-based Node outside sudo's
 	// secure_path, which broke the postCreateCommand npm install. Copy the
 	// official Node image binaries into /usr/local instead, exactly like the
@@ -166,7 +198,11 @@ func generate(project, language, home string, selected []string, local []string,
 	if needsNode {
 		dockerfile += "FROM docker.io/library/node:22-bookworm-slim AS node\n"
 	}
-	dockerfile += fmt.Sprintf("FROM %s\nUSER root\nRUN dnf -y --setopt=install_weak_deps=False install \\\n    %s %s \\\n    && dnf clean all\n", p.Image, basePackages, p.Packages)
+	packages := basePackages + " " + p.Packages
+	if nvim {
+		packages += " " + nvimPackages
+	}
+	dockerfile += fmt.Sprintf("FROM %s\nUSER root\nRUN dnf -y --setopt=install_weak_deps=False install \\\n    %s \\\n    && dnf clean all\n", p.Image, packages)
 	if needsNode {
 		dockerfile += "COPY --from=node /usr/local/bin/node /usr/local/bin/node\n"
 		dockerfile += "COPY --from=node /usr/local/lib/node_modules/npm/ /usr/local/lib/node_modules/npm/\n"
@@ -211,11 +247,17 @@ func generate(project, language, home string, selected []string, local []string,
 		addExtension(strings.TrimSpace(id))
 	}
 	slices.Sort(extensions)
+	// DEVCONTAINER marks the runtime for the Neovim configuration, which then
+	// switches to OSC 52 clipboard handling and container-specific paths.
+	containerEnv := map[string]string{"HOME": home}
+	if nvim {
+		containerEnv["DEVCONTAINER"] = "1"
+	}
 	config := map[string]any{
 		"name":       filepath.Base(project) + " — " + language,
 		"build":      map[string]string{"dockerfile": "Dockerfile"},
 		"remoteUser": "vscode", "updateRemoteUserUID": true,
-		"containerEnv": map[string]string{"HOME": home}, "mounts": mounts,
+		"containerEnv": containerEnv, "mounts": mounts,
 		"customizations": map[string]any{"vscode": map[string]any{"extensions": extensions}},
 	}
 	if len(selected) > 0 {
@@ -306,13 +348,14 @@ func discoverLocalExtensions(stderr io.Writer) []string {
 }
 
 func run(args []string, home string, out, stderr io.Writer) error {
-	flags := flag.NewFlagSet("devcontainer", flag.ContinueOnError)
+	flags := flag.NewFlagSet("devcontainer-gen", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	language := flags.String("language", "", "c-cpp, go, rust, python, node, java, infra, hugo (required)")
 	selection := flags.String("agents", "auto", "auto, none, or comma-separated codex,cline,opencode,claude,gemini")
+	nvim := flags.Bool("nvim", false, "Add Neovim/LazyVim support for running Neovim inside the container")
 	force := flags.Bool("force", false, "Replace the two generated files")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: devcontainer PROJECT --language LANGUAGE [--agents AGENTS] [--force]")
+		fmt.Fprintln(stderr, "Usage: devcontainer-gen PROJECT --language LANGUAGE [--agents AGENTS] [--nvim] [--force]")
 		flags.PrintDefaults()
 	}
 	// Accept the project's original position before the flags as well as flags first.
@@ -331,7 +374,7 @@ func run(args []string, home string, out, stderr io.Writer) error {
 		return err
 	}
 	local := discoverLocalExtensions(stderr)
-	target, err := generate(flags.Arg(0), *language, home, selected, local, *force)
+	target, err := generate(flags.Arg(0), *language, home, selected, local, *force, *nvim)
 	if err != nil {
 		return err
 	}
@@ -342,6 +385,16 @@ func run(args []string, home string, out, stderr io.Writer) error {
 	fmt.Fprintf(out, "Created %s; agents: %s\n", target, names)
 	if len(local) > 0 {
 		fmt.Fprintf(out, "Included %d local VS Code extensions.\n", len(local))
+	}
+	if *nvim {
+		for _, item := range nvimTrees {
+			if !exists(filepath.Join(home, item.path)) {
+				fmt.Fprintf(out, "Missing Neovim host tree, not mounted: %s\n", filepath.Join(home, item.path))
+			}
+		}
+		fmt.Fprintln(out, "Open the project in VS Code and choose Dev Containers: Reopen in Container,")
+		fmt.Fprintln(out, "or run Neovim inside the container with: devcontainer exec --docker-path podman --workspace-folder <project> nvim .")
+		return nil
 	}
 	fmt.Fprintln(out, "Open the project in VS Code and choose Dev Containers: Reopen in Container.")
 	return nil

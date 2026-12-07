@@ -115,4 +115,9 @@ chatgpt_desktop_supported_architectures:
   - x86_64
   - aarch64
 chatgpt_desktop_rpm_gpg_key: RPM-GPG-KEY-chatgpt-3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4.asc
+# Full fingerprint of the pinned signing key. The official chatgpt RPM ships
+# the same key file this role deploys, so the file disappears together with the
+# package during removal; the rpm-sequoia keyring registers the key as
+# gpg-pubkey-<fingerprint>, so removal addresses the key by this fingerprint.
+chatgpt_desktop_rpm_key_fingerprint: "3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4"
 chatgpt_desktop_rpm_repository: https://persistent.oaistatic.com/codex-app-prod/linux/rpm/$basearch

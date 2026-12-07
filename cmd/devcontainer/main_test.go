@@ -60,7 +60,7 @@ func TestProfiles(t *testing.T) {
 	for name := range profiles {
 		t.Run(name, func(t *testing.T) {
 			home, project := setup(t)
-			target, err := generate(project, name, home, nil, nil, false)
+			target, err := generate(project, name, home, nil, nil, false, false)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -94,7 +94,7 @@ func TestProfiles(t *testing.T) {
 }
 func TestLanguageToolchains(t *testing.T) {
 	home, project := setup(t)
-	python, err := generate(project, "python", home, nil, nil, false)
+	python, err := generate(project, "python", home, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestLanguageToolchains(t *testing.T) {
 	if !strings.Contains(dockerfile, "python3 -m venv /opt/python-tools") || !strings.Contains(dockerfile, "pip install --no-cache-dir uv ruff ty") {
 		t.Fatal("python tooling must install into the dedicated venv")
 	}
-	target, err := generate(project, "infra", home, nil, nil, true)
+	target, err := generate(project, "infra", home, nil, nil, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestLanguageToolchains(t *testing.T) {
 	if !strings.Contains(dockerfile, "ansible-core ansible-lint yamllint") || strings.Contains(dockerfile, "pip install") {
 		t.Fatal("infra tooling must come from the distro repositories")
 	}
-	target, err = generate(project, "hugo", home, nil, nil, true)
+	target, err = generate(project, "hugo", home, nil, nil, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestLanguageToolchains(t *testing.T) {
 	if !strings.Contains(dockerfile, "hugo golang nodejs npm") || !strings.Contains(dockerfile, "npm install --global --no-audit --no-fund sass") {
 		t.Fatal("hugo tooling must come from the distro with the Dart Sass CLI")
 	}
-	target, err = generate(project, "c-cpp", home, nil, nil, true)
+	target, err = generate(project, "c-cpp", home, nil, nil, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestSharedConfig(t *testing.T) {
 	home, project := setup(t)
 	put(t, filepath.Join(home, ".codex/auth.json"), "secret-value")
 	put(t, filepath.Join(home, ".gitconfig"), "[user]\nname = Test\n")
-	target, err := generate(project, "python", home, []string{"codex"}, nil, false)
+	target, err := generate(project, "python", home, []string{"codex"}, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestBashConfigMounts(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, ".bashrc.d"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	target, err := generate(project, "go", home, nil, nil, false)
+	target, err := generate(project, "go", home, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +198,7 @@ func TestBashConfigMounts(t *testing.T) {
 		t.Fatalf("missing read-only Bash configuration mounts: %v", found)
 	}
 	emptyHome, emptyProject := setup(t)
-	target, err = generate(emptyProject, "go", emptyHome, nil, nil, false)
+	target, err = generate(emptyProject, "go", emptyHome, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestAgentAndLocalExtensions(t *testing.T) {
 	put(t, filepath.Join(home, ".cline/state/config"), "")
 	put(t, filepath.Join(home, ".agents/AGENTS.md"), "")
 	local := []string{"github.remotehub", "SAOUDRIZWAN.claude-dev", "ms-vscode.cpptools"}
-	target, err := generate(project, "python", home, []string{"cline"}, local, false)
+	target, err := generate(project, "python", home, []string{"cline"}, local, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,7 +235,7 @@ func TestAgentsShipNpmInsideSudoPath(t *testing.T) {
 			home, project := setup(t)
 			put(t, filepath.Join(home, ".cline/state/config"), "")
 			put(t, filepath.Join(home, ".agents/AGENTS.md"), "")
-			target, err := generate(project, name, home, []string{"cline"}, nil, false)
+			target, err := generate(project, name, home, []string{"cline"}, nil, false, false)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -259,14 +259,88 @@ func TestAgentsShipNpmInsideSudoPath(t *testing.T) {
 		})
 	}
 }
+func TestNeovimSupport(t *testing.T) {
+	home, project := setup(t)
+	// Without --nvim the generated container must not mention Neovim.
+	target, err := generate(project, "go", home, nil, nil, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(read(t, filepath.Join(target, "Dockerfile")), "neovim") {
+		t.Fatal("installed Neovim without --nvim")
+	}
+	var config struct {
+		Mounts       []mount
+		ContainerEnv map[string]string `json:"containerEnv"`
+	}
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := config.ContainerEnv["DEVCONTAINER"]; ok {
+		t.Fatal("marked a container that has no Neovim support")
+	}
+	// Absent host trees are skipped, so generation never creates root-owned
+	// directories inside the host home.
+	target, err = generate(project, "go", home, nil, nil, true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config.Mounts = nil
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
+		t.Fatal(err)
+	}
+	if len(config.Mounts) != 0 {
+		t.Fatalf("mounted absent Neovim host trees: %v", config.Mounts)
+	}
+	// With the host trees in place every tree is mounted once and only the
+	// configuration is read-only.
+	for _, item := range nvimTrees {
+		if err := os.MkdirAll(filepath.Join(home, item.path), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	target, err = generate(project, "go", home, nil, nil, true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dockerfile := read(t, filepath.Join(target, "Dockerfile")); !strings.Contains(dockerfile, nvimPackages) {
+		t.Fatalf("missing Neovim packages: %s", dockerfile)
+	}
+	config.Mounts, config.ContainerEnv = nil, nil
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
+		t.Fatal(err)
+	}
+	if config.ContainerEnv["DEVCONTAINER"] != "1" {
+		t.Fatal("container not marked for the Neovim configuration")
+	}
+	seen := map[string]bool{}
+	for _, m := range config.Mounts {
+		for _, item := range nvimTrees {
+			if m.Target != filepath.Join(home, item.dest) {
+				continue
+			}
+			seen[item.dest] = true
+			if m.ReadOnly != item.readonly {
+				t.Fatalf("wrong readOnly for %s", item.dest)
+			}
+			if want := "${localEnv:HOME}/" + item.path; m.Source != want {
+				t.Fatalf("wrong source %q for %s", m.Source, item.dest)
+			}
+		}
+	}
+	if len(seen) != len(nvimTrees) {
+		t.Fatalf("missing Neovim mounts: %v", seen)
+	}
+}
+
 func TestOverwriteAndSymlinks(t *testing.T) {
 	home, project := setup(t)
-	target, err := generate(project, "go", home, nil, nil, false)
+	target, err := generate(project, "go", home, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	before := read(t, filepath.Join(target, "Dockerfile"))
-	if _, err := generate(project, "rust", home, nil, nil, false); err == nil {
+	if _, err := generate(project, "rust", home, nil, nil, false, false); err == nil {
 		t.Fatal("overwrote existing configuration")
 	}
 	path := filepath.Join(target, "devcontainer.json")
@@ -278,7 +352,7 @@ func TestOverwriteAndSymlinks(t *testing.T) {
 	if err := os.Symlink(victim, path); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := generate(project, "rust", home, nil, nil, true); err == nil {
+	if _, err := generate(project, "rust", home, nil, nil, true, false); err == nil {
 		t.Fatal("accepted symlink")
 	}
 	if read(t, victim) != "keep" || read(t, filepath.Join(target, "Dockerfile")) != before {
@@ -305,7 +379,7 @@ func TestInvalidInputs(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if _, err := generate(project, language, home, selected, nil, true); err == nil {
+			if _, err := generate(project, language, home, selected, nil, true, false); err == nil {
 				t.Fatal("invalid input accepted")
 			}
 			if exists(filepath.Join(project, ".devcontainer/Dockerfile")) {

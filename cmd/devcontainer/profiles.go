@@ -9,6 +9,12 @@ const fedoraImage = "registry.fedoraproject.org/fedora:45"
 // Fedora repositories; sudo backs the npm postCreateCommand.
 const basePackages = "bash-completion ca-certificates curl fzf git git-delta git-lfs gnupg2 less openssh-clients procps-ng ripgrep sudo zoxide"
 
+// nvimPackages backs the opt-in Neovim/LazyVim setup for the resident model,
+// where Neovim runs inside the container. LazyVim needs ripgrep (already in
+// basePackages), fd and a C compiler for parser builds; Mason needs git and
+// unzip; lazygit backs the Git UI and Node serves npm-based language servers.
+const nvimPackages = "neovim fd-find gcc make unzip lazygit nodejs npm"
+
 var profiles = map[string]profile{
 	"c-cpp":  {Image: fedoraImage, Packages: "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope", Extensions: []string{"ms-vscode.cpptools", "ms-vscode.cmake-tools"}},
 	"go":     {Image: fedoraImage, Packages: "golang", Extensions: []string{"golang.go"}},

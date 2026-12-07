@@ -2,3 +2,13 @@
 devcontainer_generator_go_binary: /usr/bin/go
 devcontainer_generator_install_go: true
 devcontainer_generator_build_dir: "{{ user_home }}/.cache/infra/devcontainer-generator"
+# The generator installs as devcontainer-gen because the official Dev Container
+# CLI keeps the `devcontainer` name in PATH for VS Code, Neovim and the
+# documented workflows.
+devcontainer_generator_install_name: devcontainer-gen
+# Official Dev Container CLI driven by VS Code, Neovim and the `dc` wrapper.
+devcontainer_generator_cli_npm_package: "@devcontainers/cli"
+devcontainer_generator_cli_npm_version: "0.92.0"
+# The CLI has no configuration file and no environment variable for the
+# container engine, so `dc` always passes --docker-path.
+devcontainer_generator_cli_wrapper_path: "{{ user_home }}/.local/bin/dc"

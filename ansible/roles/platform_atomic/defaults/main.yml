@@ -61,7 +61,7 @@ platform_atomic_flatpak_apps:
   - page.tesk.Refine
   # Applications this repository declares for the GNOME desktop.
   - com.spotify.Client
-  - org.desktop_plus.desktop-plus
+  - io.podman_desktop.PodmanDesktop
   - org.fedoraproject.MediaWriter
   - org.gnome.Boxes
   - org.gnome.gitlab.somas.Apostrophe

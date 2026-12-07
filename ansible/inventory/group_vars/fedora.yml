@@ -90,9 +90,11 @@ opencode_desktop_rpm_path: "/var/cache/opencode-desktop-{{ opencode_desktop_vers
 # AI desktop-app lifecycle controls are independent for every app and mirror
 # the CLI coding-agent flags. Installation and removal are mutually exclusive
 # per app; the common pre-task enforces this before any changes are made.
-# ChatGPT opts in per host, Cline opts in through desktop_gnome group vars.
+# ChatGPT desktop is retired: removal stays selected by default so leftovers
+# converge away on graphical hosts. Cline opts in through desktop_gnome
+# group vars.
 chatgpt_desktop_install_enabled: false
-chatgpt_desktop_uninstall_enabled: false
+chatgpt_desktop_uninstall_enabled: true
 opencode_desktop_install_enabled: false
 opencode_desktop_uninstall_enabled: true
 
@@ -115,4 +117,8 @@ chatgpt_desktop_supported_architectures:
   - x86_64
   - aarch64
 chatgpt_desktop_rpm_gpg_key: RPM-GPG-KEY-chatgpt-3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4.asc
+# SHA-1 fingerprint of the signing key, used to retire the imported key from
+# the RPM database: erasing the chatgpt package also removes the deployed
+# key file, so rpm_key removal cannot depend on that file existing.
+chatgpt_desktop_rpm_gpg_key_id: "3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4"
 chatgpt_desktop_rpm_repository: https://persistent.oaistatic.com/codex-app-prod/linux/rpm/$basearch

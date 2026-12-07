@@ -63,11 +63,11 @@ nymph is allowed to break
 
 `ikaros` is the stable personal Fedora/GNOME desktop. `nymph` is the laptop and gets the same shared desktop dotfiles while GNOME itself stays close to the Fedora defaults. The legacy `void` and `desktop` groups are compatibility parents; the main axes are `platform_*`, `role_*`, and `desktop_*`.
 
-The official ChatGPT desktop RPM is installed only on `ikaros` and `nymph`
-through their `chatgpt_desktop_install_enabled` host overrides. The playbook
-configures OpenAI's signed RPM repository and imports its pinned RPM signing
-key before installation; subsequent updates are handled by DNF. Enabling
-`chatgpt_desktop_uninstall_enabled` removes the package, repository, and key.
+The ChatGPT desktop app is retired: `chatgpt_desktop_uninstall_enabled` is
+selected in `ansible/inventory/group_vars/fedora.yml`, so the official RPM
+package, OpenAI's managed repository, and its signing key converge away on
+`ikaros` and `nymph`. GNOME favorites and user data are untouched; flip the
+lifecycle flags to install it again.
 
 ## Deferred planned node: Cerberus
 
@@ -660,9 +660,9 @@ The same lifecycle-flag pattern manages the Fedora desktop applications
 through `ai_desktop_apps` in `ansible/inventory/group_vars/fedora.yml`.
 `chatgpt_desktop`, `opencode_desktop` and `cline_desktop` each expose
 `install_enabled` and `uninstall_enabled`, and the common pre-task rejects
-both being true for the same app. ChatGPT opts in per host (`ikaros`, `nymph`),
-Cline opts in through `desktop_gnome` group vars, and OpenCode Desktop keeps
-removal selected because Cline replaced it.
+both being true for the same app. ChatGPT desktop is retired with removal
+selected by default, Cline opts in through `desktop_gnome` group vars, and
+OpenCode Desktop keeps removal selected because Cline replaced it.
 
 Removal deletes only what the playbook manages — the installed RPM package,
 ChatGPT's managed repository and signing key, and every cached download — and

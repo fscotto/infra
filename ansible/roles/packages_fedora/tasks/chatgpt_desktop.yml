@@ -51,14 +51,6 @@
     update_cache: true
   when: chatgpt_desktop_install_enabled | default(false) | bool
 
-- name: Check for the installed ChatGPT desktop signing key
-  tags: [packages, chatgpt]
-  ansible.builtin.stat:
-    path: "/etc/pki/rpm-gpg/{{ chatgpt_desktop_rpm_gpg_key }}"
-    get_checksum: false
-  register: chatgpt_desktop_signing_key
-  when: chatgpt_desktop_uninstall_enabled | default(false) | bool
-
 - name: Remove ChatGPT desktop from selected Fedora hosts
   tags: [packages, chatgpt]
   ansible.builtin.dnf:
@@ -73,16 +65,17 @@
     state: absent
   when: chatgpt_desktop_uninstall_enabled | default(false) | bool
 
-# rpm_key reads the identifier from the key file, so only remove the key from
-# the RPM database while the deployed file is still present.
+# Erasing the chatgpt package also removes the signing-key file from
+# /etc/pki/rpm-gpg (observed on ikaros), so by the time this task runs a
+# file-based rpm_key lookup can no longer resolve the key. Retire the
+# imported key by its fingerprint instead: rpm_key is idempotent when the
+# key is not in the RPM database, and the key file converges away below.
 - name: Remove ChatGPT desktop RPM signing key from the RPM database
   tags: [packages, chatgpt]
   ansible.builtin.rpm_key:
     state: absent
-    key: "/etc/pki/rpm-gpg/{{ chatgpt_desktop_rpm_gpg_key }}"
-  when:
-    - chatgpt_desktop_uninstall_enabled | default(false) | bool
-    - chatgpt_desktop_signing_key.stat.exists | default(false)
+    key: "{{ chatgpt_desktop_rpm_gpg_key_id }}"
+  when: chatgpt_desktop_uninstall_enabled | default(false) | bool
 
 - name: Remove ChatGPT desktop RPM signing key file
   tags: [packages, chatgpt]

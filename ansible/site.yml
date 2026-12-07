@@ -75,7 +75,11 @@
   become: true
 
   roles:
-    - packages_fedora
+    # An atomic host owns its packages through the image: dnf refuses to write to
+    # the read-only root, so the declared list is skipped there and
+    # platform_atomic delivers the same surface with Flatpak and Homebrew.
+    - role: packages_fedora
+      when: not (atomic_mode | default(false) | bool)
     - services_systemd
 
 - name: Configure Rocky Linux platform
@@ -135,6 +139,10 @@
 
   roles:
     - profile_desktop_gnome
+    # Opt-in Bluefin/DX overlay: Flatpak, dconf, fonts, extensions, Homebrew.
+    - role: platform_atomic
+      when: atomic_mode | default(false) | bool
+      tags: [atomic]
     - role: desktop_ai_media
       when: desktop_ai_media_enabled | default(false) | bool
       tags: [ai_media]
@@ -160,4 +168,8 @@
 
   roles:
     - role: devcontainer_generator
-      when: "'graphical_desktop' in group_names or 'workstation_dev_fedora' in group_names"
+      when:
+        - "'graphical_desktop' in group_names or 'workstation_dev_fedora' in group_names"
+        # platform_atomic installs the CLI, the dc wrapper and the generator with
+        # the Homebrew toolchain instead of dnf and the system npm.
+        - not (atomic_mode | default(false) | bool)

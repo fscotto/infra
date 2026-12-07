@@ -1,13 +1,22 @@
 ---
 hostname: nymph
 
+# Opt-in Bluefin/DX mode, not the default: the laptop still runs Fedora
+# Workstation. Set to true only after reinstalling it with Bluefin, then run
+# `ansible-playbook ansible/site.yml --limit nymph --tags atomic --check --diff`.
+atomic_mode: false
+
 codex_relay_install_enabled: false
 codex_relay_uninstall_enabled: true
+codex_install_enabled: false
+codex_deploy_enabled: false
+codex_uninstall_enabled: true
 gemini_cli_install_enabled: false
 gemini_cli_deploy_enabled: false
 gemini_cli_uninstall_enabled: true
 
-chatgpt_desktop_install_enabled: true
+chatgpt_desktop_install_enabled: false
+chatgpt_desktop_uninstall_enabled: true
 
 # Fedora Workstation/GNOME laptop target. GNOME is provided by the base Fedora
 # Workstation install; Ansible deploys shared desktop dotfiles but leaves GNOME

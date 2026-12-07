@@ -1,0 +1,5 @@
+---
+- name: Refresh the font cache
+  ansible.builtin.command:
+    cmd: fc-cache -f
+  changed_when: false

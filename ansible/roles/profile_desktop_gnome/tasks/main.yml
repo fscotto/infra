@@ -45,6 +45,56 @@
   loop_control:
     label: "{{ item.dest }}"
 
+- name: Ensure Neovim runtime directories exist
+  tags: [dotfiles, dotfiles:desktop, nvim]
+  ansible.builtin.file:
+    path: "{{ user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ username }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+  loop:
+    - .config/nvim
+    - .local/share/nvim
+    - .local/state/nvim
+    - .cache/nvim
+    # Container-specific trees for the resident model.
+    - .local/share/nvim-container
+    - .local/state/nvim-container
+    - .cache/nvim-container
+
+- name: Copy Neovim dotfiles
+  tags: [dotfiles, dotfiles:desktop, nvim]
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../dotfiles/desktop/{{ item.src }}"
+    dest: "{{ user_home }}/{{ item.dest }}"
+    owner: "{{ username }}"
+    group: "{{ user_group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ nvim_dotfiles | default([]) }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+# lazy.nvim bootstraps itself and then installs LazyVim on the first start.
+# Doing it here keeps the first interactive launch offline-safe; the marker
+# file makes the task a one-time operation and lazy-lock.json, once generated,
+# stays local because the copy task never removes destination files.
+- name: Bootstrap Neovim plugins
+  tags: [dotfiles, dotfiles:desktop, nvim]
+  ansible.builtin.command:
+    argv:
+      - nvim
+      - --headless
+      - "+Lazy! sync"
+      - "+qa"
+    creates: "{{ user_home }}/.local/share/nvim/lazy/LazyVim"
+  become_user: "{{ username }}"
+  environment:
+    HOME: "{{ user_home }}"
+  when:
+    - nvim_bootstrap_enabled | default(false) | bool
+    - not ansible_check_mode
+
 - name: Configure GNOME gpg-agent for Fedora
   tags: [dotfiles, dotfiles:desktop, git, gnome]
   ansible.builtin.copy:
@@ -288,6 +338,9 @@
 - name: Configure native VS Code
   tags: [vscode]
   ansible.builtin.import_tasks: vscode.yml
+  # On Bluefin DX VS Code is an RPM inside the image; installing the Microsoft
+  # repository and package again would duplicate it.
+  when: not (atomic_mode | default(false) | bool)
 
 - name: Pin Cline Desktop in GNOME
   tags: [cline_desktop]

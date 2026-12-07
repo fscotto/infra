@@ -1,0 +1,135 @@
+---
+# Homebrew delivers the CLI tools that dnf provides on Fedora Workstation. It is
+# user-owned, so every task drops back to the desktop user.
+- name: Check for Homebrew
+  ansible.builtin.stat:
+    path: "{{ platform_atomic_brew_prefix }}/bin/brew"
+  register: platform_atomic_brew_binary
+
+- name: Report that Homebrew is missing
+  ansible.builtin.debug:
+    msg: >-
+      Homebrew not found at {{ platform_atomic_brew_prefix }}; formulas were skipped.
+      Install it once on the host, then re-run
+      `ansible-playbook ansible/site.yml --limit {{ inventory_hostname }} --tags atomic:brew`.
+  when: not platform_atomic_brew_binary.stat.exists
+
+- name: List the installed Homebrew formulas
+  ansible.builtin.command:
+    argv: ["{{ platform_atomic_brew_prefix }}/bin/brew", "list", "--formula", "-1"]
+  register: platform_atomic_brew_installed
+  become: true
+  become_user: "{{ platform_atomic_desktop_user }}"
+  environment:
+    HOME: "{{ user_home }}"
+    PATH: "{{ platform_atomic_brew_prefix }}/bin:{{ platform_atomic_brew_prefix }}/sbin:/usr/bin:/bin"
+  changed_when: false
+  failed_when: false
+  when: platform_atomic_brew_binary.stat.exists
+
+- name: Install the missing Homebrew formulas
+  ansible.builtin.command:
+    argv: ["{{ platform_atomic_brew_prefix }}/bin/brew", "install", "{{ item }}"]
+  loop: "{{ platform_atomic_brew_formulas }}"
+  loop_control:
+    label: "{{ item }}"
+  become: true
+  become_user: "{{ platform_atomic_desktop_user }}"
+  environment:
+    HOME: "{{ user_home }}"
+    PATH: "{{ platform_atomic_brew_prefix }}/bin:{{ platform_atomic_brew_prefix }}/sbin:/usr/bin:/bin"
+  # The task only runs for formulas missing from `brew list`, so its execution is
+  # itself the change.
+  changed_when: true
+  when:
+    - platform_atomic_brew_binary.stat.exists
+    - item not in (platform_atomic_brew_installed.stdout_lines | default([]))
+
+- name: Check whether the Dev Container CLI is installed
+  ansible.builtin.command:
+    argv:
+      - "{{ platform_atomic_brew_prefix }}/bin/npm"
+      - ls
+      - -g
+      - --depth=0
+      - "{{ platform_atomic_devcontainer_cli_npm_package }}"
+  register: platform_atomic_dc_cli
+  become: true
+  become_user: "{{ platform_atomic_desktop_user }}"
+  environment:
+    HOME: "{{ user_home }}"
+    PATH: "{{ platform_atomic_brew_prefix }}/bin:{{ platform_atomic_brew_prefix }}/sbin:/usr/bin:/bin"
+  changed_when: false
+  failed_when: false
+  when:
+    - platform_atomic_install_devcontainer_tooling | bool
+    - platform_atomic_brew_binary.stat.exists
+
+- name: Install the Dev Container CLI with npm
+  ansible.builtin.command:
+    argv:
+      - "{{ platform_atomic_brew_prefix }}/bin/npm"
+      - install
+      - -g
+      - "{{ platform_atomic_devcontainer_cli_npm_package }}"
+  become: true
+  become_user: "{{ platform_atomic_desktop_user }}"
+  environment:
+    HOME: "{{ user_home }}"
+    PATH: "{{ platform_atomic_brew_prefix }}/bin:{{ platform_atomic_brew_prefix }}/sbin:/usr/bin:/bin"
+  # Guarded by the npm probe above: it runs only when the CLI is absent.
+  changed_when: true
+  when:
+    - platform_atomic_install_devcontainer_tooling | bool
+    - platform_atomic_brew_binary.stat.exists
+    - platform_atomic_dc_cli.rc | default(1) != 0
+
+- name: Deploy the dc wrapper
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../devcontainer_generator/files/dc"
+    dest: "{{ user_home }}/.local/bin/dc"
+    owner: "{{ platform_atomic_desktop_user }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+  when: platform_atomic_install_devcontainer_tooling | bool
+
+- name: Ensure the generator build directory exists
+  ansible.builtin.file:
+    path: "{{ platform_atomic_generator_build_dir }}"
+    state: directory
+    owner: "{{ platform_atomic_desktop_user }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+  when:
+    - platform_atomic_install_devcontainer_tooling | bool
+    - platform_atomic_brew_binary.stat.exists
+
+- name: Copy the devcontainer generator sources to the target
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../cmd/devcontainer/"
+    dest: "{{ platform_atomic_generator_build_dir }}/"
+    owner: "{{ platform_atomic_desktop_user }}"
+    group: "{{ user_group }}"
+    mode: preserve
+  when:
+    - platform_atomic_install_devcontainer_tooling | bool
+    - platform_atomic_brew_binary.stat.exists
+
+- name: Build devcontainer-gen with the Homebrew Go toolchain
+  ansible.builtin.command:
+    argv:
+      - "{{ platform_atomic_brew_prefix }}/bin/go"
+      - build
+      - -o
+      - "{{ user_home }}/.local/bin/devcontainer-gen"
+      - .
+    chdir: "{{ platform_atomic_generator_build_dir }}"
+    creates: "{{ user_home }}/.local/bin/devcontainer-gen"
+  become: true
+  become_user: "{{ platform_atomic_desktop_user }}"
+  environment:
+    HOME: "{{ user_home }}"
+    PATH: "{{ platform_atomic_brew_prefix }}/bin:{{ platform_atomic_brew_prefix }}/sbin:/usr/bin:/bin"
+  when:
+    - platform_atomic_install_devcontainer_tooling | bool
+    - platform_atomic_brew_binary.stat.exists

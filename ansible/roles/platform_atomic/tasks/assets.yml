@@ -1,0 +1,55 @@
+---
+# Fonts and shell extensions are user data: they stay out of git and are copied
+# from a directory named by the operator. /usr/local is writable on ostree
+# because it is a link into /var/usrlocal.
+- name: Report when no font source is declared
+  ansible.builtin.debug:
+    msg: >-
+      platform_atomic_fonts_source_dir is empty, so Nerd Fonts were not installed. Point
+      it at a local directory to copy them into {{ platform_atomic_fonts_dest }}.
+  when: platform_atomic_fonts_source_dir | length == 0
+
+- name: Ensure the font destination directory exists
+  ansible.builtin.file:
+    path: "{{ platform_atomic_fonts_dest }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: platform_atomic_fonts_source_dir | length > 0
+
+- name: Install the Nerd Fonts payload from the declared source
+  ansible.builtin.copy:
+    src: "{{ platform_atomic_fonts_source_dir }}/"
+    dest: "{{ platform_atomic_fonts_dest }}/"
+    owner: root
+    group: root
+    mode: preserve
+  when: platform_atomic_fonts_source_dir | length > 0
+  notify: Refresh the font cache
+
+- name: Report when no extension source is declared
+  ansible.builtin.debug:
+    msg: >-
+      platform_atomic_gnome_extensions_source_dir is empty, so user shell extensions were
+      not copied. The enabled extensions are still declared in
+      files/{{ platform_atomic_dconf_settings_file }}; install them separately.
+  when: platform_atomic_gnome_extensions_source_dir | length == 0
+
+- name: Ensure the user extension directory exists
+  ansible.builtin.file:
+    path: "{{ platform_atomic_gnome_extensions_dest }}"
+    state: directory
+    owner: "{{ platform_atomic_desktop_user }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+  when: platform_atomic_gnome_extensions_source_dir | length > 0
+
+- name: Install the user GNOME Shell extensions from the declared source
+  ansible.builtin.copy:
+    src: "{{ platform_atomic_gnome_extensions_source_dir }}/"
+    dest: "{{ platform_atomic_gnome_extensions_dest }}/"
+    owner: "{{ platform_atomic_desktop_user }}"
+    group: "{{ user_group }}"
+    mode: preserve
+  when: platform_atomic_gnome_extensions_source_dir | length > 0

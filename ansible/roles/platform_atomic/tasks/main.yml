@@ -1,0 +1,20 @@
+---
+- name: Verify the host is a healthy bootc system
+  ansible.builtin.import_tasks: preflight.yml
+  tags: [atomic, atomic:preflight]
+
+- name: Install the Flatpak applications declared for the desktop
+  ansible.builtin.import_tasks: flatpaks.yml
+  tags: [atomic, atomic:flatpaks]
+
+- name: Apply the desktop settings exported from the reference host
+  ansible.builtin.import_tasks: settings.yml
+  tags: [atomic, atomic:settings]
+
+- name: Install fonts and shell extensions from optional local sources
+  ansible.builtin.import_tasks: assets.yml
+  tags: [atomic, atomic:assets]
+
+- name: Install Homebrew formulas and the container tooling
+  ansible.builtin.import_tasks: homebrew.yml
+  tags: [atomic, atomic:brew]

@@ -7,6 +7,11 @@ user_shell: /bin/bash
 effective_username: "{{ username }}"
 effective_user_group: "{{ user_group }}"
 effective_user_home: "{{ user_home }}"
+
+# Opt-in Bluefin/DX (uBlue atomic) mode. False by default everywhere so the
+# Fedora Workstation dnf path stays in charge; enable it per host in host_vars.
+# See ansible/roles/platform_atomic and docs/atomic-mode.md.
+atomic_mode: false
 emacs_enabled: false
 
 emacs_dotfiles:

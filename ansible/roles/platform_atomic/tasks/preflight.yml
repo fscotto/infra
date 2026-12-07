@@ -1,0 +1,94 @@
+---
+- name: Check for the bootc CLI
+  ansible.builtin.stat:
+    path: /usr/bin/bootc
+  register: platform_atomic_bootc_binary
+
+- name: Fail when atomic_mode is enabled on a non-atomic host
+  ansible.builtin.assert:
+    that:
+      - platform_atomic_bootc_binary.stat.exists
+    fail_msg: >-
+      atomic_mode is enabled for {{ inventory_hostname }} but /usr/bin/bootc is
+      missing. Enable it only on a Bluefin/DX (uBlue) host; the default Fedora
+      Workstation path must keep atomic_mode false.
+    quiet: true
+
+- name: Read the bootc status
+  ansible.builtin.command:
+    cmd: bootc status --json
+  register: platform_atomic_bootc_status
+  changed_when: false
+  check_mode: false
+
+- name: Report the booted image
+  ansible.builtin.debug:
+    msg: >-
+      atomic_mode on {{ inventory_hostname }}: booted image
+      {{ (platform_atomic_bootc_status.stdout | from_json).status.booted.image.image.image
+         | default('unknown') }}
+
+# Measured failure mode: with /boot as a read-only bind subdirectory of the root
+# filesystem, ostree cannot remount it, ostree-finalize-staged fails at shutdown,
+# and a staged deployment never reaches the bootloader. See docs/atomic-mode.md.
+# FSROOT is the discriminator: a dedicated boot partition reports "/", a bind
+# subdirectory reports its own path ("/boot") even though SOURCE looks similar.
+- name: Read the /boot mount details
+  ansible.builtin.command:
+    argv: [findmnt, -no, FSROOT, /boot]
+  register: platform_atomic_boot_fsroot
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Fail when /boot is not on its own filesystem
+  ansible.builtin.assert:
+    that:
+      - platform_atomic_boot_fsroot.rc == 0
+      - >-
+        platform_atomic_boot_fsroot.stdout_lines | map('trim') | unique == ['/']
+    fail_msg: >-
+      /boot is stacked on another filesystem
+      (FSROOT={{ platform_atomic_boot_fsroot.stdout_lines | join(', ') }}).
+      ostree cannot remount it, so ostree-finalize-staged fails at shutdown and
+      staged deployments never reach the bootloader. Reinstall the host with a
+      dedicated /boot partition before relying on this mode.
+    quiet: true
+
+# The image can lock dconf keys. `dconf load` is transactional, so a single
+# locked key aborts the whole load without applying anything.
+- name: Locate the dconf lock files shipped by the image
+  ansible.builtin.command:
+    argv: >-
+      {{ ['find'] + platform_atomic_dconf_lock_search_paths
+         + ['-path', '*/locks/*', '-type', 'f'] }}
+  register: platform_atomic_dconf_lock_find
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Read the dconf lock files
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: "{{ platform_atomic_dconf_lock_find.stdout_lines }}"
+  register: platform_atomic_dconf_lock_raw
+  changed_when: false
+
+- name: Build the locked key list
+  ansible.builtin.set_fact:
+    platform_atomic_dconf_locked_keys: >-
+      {{ (platform_atomic_dconf_lock_raw.results | map(attribute='content')
+          | map('b64decode') | join('\n')).splitlines()
+         | map('trim') | select('match', '^/') | list }}
+
+
+- name: Fail when the settings touch a key the image locks
+  ansible.builtin.assert:
+    that:
+      - ("[" ~ (item.split('/')[1:-1] | join('/')) ~ "]") not in platform_atomic_dconf_settings
+    fail_msg: >-
+      dconf key {{ item }} is locked by the image but appears in
+      files/{{ platform_atomic_dconf_settings_file }}. Remove that section from the
+      settings file: a locked key aborts the whole dconf load.
+    quiet: true
+  loop: "{{ platform_atomic_dconf_locked_keys }}"

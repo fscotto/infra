@@ -1,12 +1,21 @@
 ---
 hostname: ikaros
 
+# Opt-in Bluefin/DX mode, not the default: this host currently runs Fedora
+# Workstation. Set to true only after reinstalling it with Bluefin, then run
+# `ansible-playbook ansible/site.yml --limit ikaros --tags atomic --check --diff`.
+atomic_mode: false
+
 codex_relay_install_enabled: false
 codex_relay_uninstall_enabled: true
+codex_install_enabled: false
+codex_deploy_enabled: false
+codex_uninstall_enabled: true
 gemini_cli_install_enabled: false
 gemini_cli_deploy_enabled: false
 gemini_cli_uninstall_enabled: true
-chatgpt_desktop_install_enabled: true
+chatgpt_desktop_install_enabled: false
+chatgpt_desktop_uninstall_enabled: true
 desktop_ai_media_enabled: true
 desktop_ai_media_external_storage_enabled: true
 desktop_ai_media_external_luks_uuid: 6948c504-2d60-4cc8-9e7f-3ccdf28e80d7

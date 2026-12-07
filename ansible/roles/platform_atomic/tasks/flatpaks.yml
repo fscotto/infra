@@ -1,0 +1,20 @@
+---
+- name: Ensure the declared Flatpak remote exists
+  community.general.flatpak_remote:
+    name: "{{ platform_atomic_flatpak_remote_name }}"
+    state: present
+    flatpakrepo_url: "{{ platform_atomic_flatpak_remote_url }}"
+    method: system
+
+- name: Install the declared Flatpak applications
+  community.general.flatpak:
+    name: "{{ platform_atomic_flatpak_apps }}"
+    state: present
+    method: system
+
+- name: Remove Flatpaks that duplicate a package inside the image
+  community.general.flatpak:
+    name: "{{ platform_atomic_flatpak_remove }}"
+    state: absent
+    method: system
+  when: platform_atomic_flatpak_remove | length > 0

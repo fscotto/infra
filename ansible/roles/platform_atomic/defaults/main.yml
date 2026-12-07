@@ -1,0 +1,122 @@
+---
+# Opt-in overlay for Bluefin / Bluefin DX (uBlue atomic) desktops.
+#
+# The default Fedora Workstation path (dnf, packages_fedora,
+# profile_desktop_gnome) is untouched: this role runs only when a host sets
+# `atomic_mode: true` in host_vars. See docs/atomic-mode.md.
+# The toggle itself is declared in group_vars/all.yml (default false) so it stays
+# a global inventory switch rather than a role default.
+
+# User that owns the desktop session. dconf needs that user's session bus; the
+# uid and bus address are resolved from the account database in tasks/settings.yml
+# because become makes the gathered facts describe root.
+platform_atomic_desktop_user: "{{ effective_username }}"
+
+# ---------------------------------------------------------------- Flatpak ----
+platform_atomic_flatpak_remote_name: "{{ fedora_flatpak_remote_name | default('flathub') }}"
+platform_atomic_flatpak_remote_url: >-
+  {{ fedora_flatpak_remote_url | default('https://dl.flathub.org/repo/flathub.flatpakrepo') }}
+
+# Applications Bluefin DX does not ship and that used to come from dnf.
+# The first block mirrors the image's own homebrew/system-flatpaks.Brewfile so a
+# host installed without the first-run `ujust` step still gets a desktop.
+platform_atomic_flatpak_apps:
+  # Image default set (ublue-os homebrew/system-flatpaks.Brewfile).
+  - be.alexandervanhee.gradia
+  - com.github.PintaProject.Pinta
+  - com.github.tchx84.Flatseal
+  - com.mattjakeman.ExtensionManager
+  - com.ranfdev.DistroShelf
+  - io.github.flattool.Ignition
+  - io.github.flattool.Warehouse
+  - io.github.kolunmi.Bazaar
+  - io.gitlab.adhami3310.Impression
+  - io.missioncenter.MissionCenter
+  - it.mijorus.smile
+  - org.gnome.Calculator
+  - org.gnome.Calendar
+  - org.gnome.Characters
+  - org.gnome.Connections
+  - org.gnome.Contacts
+  - org.gnome.Decibels
+  - org.gnome.DejaDup
+  - org.gnome.FileRoller
+  - org.gnome.Firmware
+  - org.gnome.Logs
+  - org.gnome.Loupe
+  - org.gnome.Maps
+  - org.gnome.NautilusPreviewer
+  - org.gnome.Papers
+  - org.gnome.Showtime
+  - org.gnome.SimpleScan
+  - org.gnome.Snapshot
+  - org.gnome.TextEditor
+  - org.gnome.Weather
+  - org.gnome.baobab
+  - org.gnome.clocks
+  - org.gnome.font-viewer
+  - org.gtk.Gtk3theme.adw-gtk3
+  - org.gtk.Gtk3theme.adw-gtk3-dark
+  - org.mozilla.firefox
+  - page.tesk.Refine
+  # Applications this repository declares for the GNOME desktop.
+  - com.spotify.Client
+  - org.desktop_plus.desktop-plus
+  - org.fedoraproject.MediaWriter
+  - org.gnome.Boxes
+  - org.gnome.gitlab.somas.Apostrophe
+  - org.onlyoffice.desktopeditors
+  - org.telegram.desktop
+
+# Flatpaks that duplicate a package already inside the image. Installing both
+# leaves two applications with the same purpose.
+platform_atomic_flatpak_remove:
+  - com.visualstudio.code
+  - org.virt_manager.virt-manager
+
+# --------------------------------------------------------------- dconf -------
+# Desktop settings exported from the reference Fedora Workstation host and
+# stored in files/, one keyfile applied with `dconf load`.
+platform_atomic_dconf_settings_file: dconf-settings.ini
+platform_atomic_dconf_settings: >-
+  {{ lookup('file', role_path ~ '/files/' ~ platform_atomic_dconf_settings_file) }}
+platform_atomic_dconf_lock_search_paths:
+  - /etc/dconf
+  - /usr/etc/dconf
+
+# ---------------------------------------------------------- optional assets --
+# Fonts and shell extensions are user data, not vendored in git. Point these at
+# a directory on the control node to copy them; leave empty to skip.
+platform_atomic_fonts_source_dir: ""
+platform_atomic_fonts_dest: /usr/local/share/fonts/nerd-fonts
+platform_atomic_gnome_extensions_source_dir: ""
+platform_atomic_gnome_extensions_dest: "{{ user_home }}/.local/share/gnome-shell/extensions"
+
+# -------------------------------------------------------------- Homebrew ----
+platform_atomic_brew_prefix: /home/linuxbrew/.linuxbrew
+platform_atomic_brew_formulas:
+  - node
+  - go
+  - neovim
+  - ripgrep
+  - fd
+  - bat
+  - gh
+  - lazygit
+  - zoxide
+  - entr
+  - croc
+  - shfmt
+  - tealdeer
+  - pandoc
+  - git-delta
+  - emacs
+  - tectonic
+
+# Dev Container CLI and this repository's generator, delivered with npm/go from
+# Homebrew instead of dnf. See the devcontainer_generator role for the Fedora
+# path.
+platform_atomic_install_devcontainer_tooling: true
+platform_atomic_generator_build_dir: "{{ user_home }}/.cache/devcontainer-gen-src"
+platform_atomic_devcontainer_cli_npm_package: >-
+  {{ devcontainer_generator_cli_npm_package | default('@devcontainers/cli') }}

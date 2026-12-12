@@ -8,6 +8,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
+        "anthropic.claude-code",
         "esbenp.prettier-vscode",
         "github.remotehub",
         "ms-azuretools.vscode-containers",
@@ -68,19 +69,22 @@
     },
     {
       "type": "bind",
-      "source": "${localEnv:HOME}/.cline",
-      "target": "/home/fscotto/.cline",
+      "source": "${localEnv:HOME}/.claude",
+      "target": "/home/fscotto/.claude",
       "readOnly": false
     },
     {
       "type": "bind",
-      "source": "${localEnv:HOME}/.agents",
-      "target": "/home/fscotto/.agents",
+      "source": "${localEnv:HOME}/.claude.json",
+      "target": "/home/fscotto/.claude.json",
       "readOnly": false
     }
   ],
   "name": "AnsiblePlaybook — infra",
-  "postCreateCommand": "sudo npm install --global --no-audit --no-fund 'cline'",
+  "postCreateCommand": "sudo npm install --global --no-audit --no-fund '@anthropic-ai/claude-code@2.1.312'",
+  "remoteEnv": {
+    "ANTHROPIC_AUTH_TOKEN": "${localEnv:ANTHROPIC_AUTH_TOKEN}"
+  },
   "remoteUser": "vscode",
   "updateRemoteUserUID": true
 }

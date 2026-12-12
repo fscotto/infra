@@ -657,12 +657,15 @@ ansible-playbook ansible/site.yml --limit deadalus --tags ai_agents --check --di
 ### AI desktop applications
 
 The same lifecycle-flag pattern manages the Fedora desktop applications
-through `ai_desktop_apps` in `ansible/inventory/group_vars/fedora.yml`.
+through `ai_desktop_apps` in `ansible/inventory/group_vars/fedora.yml`, applied by a
+single looped task file (`packages_fedora/tasks/ai_desktop_app.yml`). Each entry
+describes a signed `repo` or a checksum-verified `rpm` download; adding an app
+means adding an entry, not a task file.
 `chatgpt_desktop`, `opencode_desktop` and `cline_desktop` each expose
 `install_enabled` and `uninstall_enabled`, and the common pre-task rejects
-both being true for the same app. ChatGPT desktop is retired with removal
-selected by default, Cline opts in through `desktop_gnome` group vars, and
-OpenCode Desktop keeps removal selected because Cline replaced it.
+both being true for the same app. ChatGPT desktop and Cline Desktop are retired with removal
+selected (Cline through `desktop_gnome` group vars), and OpenCode Desktop
+keeps removal selected because Cline replaced it.
 
 Removal deletes only what the playbook manages — the installed RPM package,
 ChatGPT's managed repository and signing key, and every cached download — and

@@ -154,29 +154,20 @@
   loop_control:
     label: "{{ item.key }}"
 
-- name: Manage ChatGPT desktop lifecycle on Fedora graphical hosts
-  tags: [packages, chatgpt]
-  ansible.builtin.import_tasks: chatgpt_desktop.yml
+- name: Manage AI desktop application lifecycles on Fedora graphical hosts
+  tags: [packages, ai_desktop_apps, chatgpt, opencode_desktop, cline_desktop]
+  ansible.builtin.include_tasks:
+    file: ai_desktop_app.yml
+    apply:
+      tags: [packages, ai_desktop_apps, chatgpt, opencode_desktop, cline_desktop]
+  loop: "{{ ai_desktop_apps | default({}) | dict2items }}"
+  loop_control:
+    loop_var: app
+    label: "{{ app.key }}"
   when:
     - "'graphical_desktop' in group_names"
-    - chatgpt_desktop_install_enabled | default(false) | bool
-      or chatgpt_desktop_uninstall_enabled | default(false) | bool
-
-- name: Manage OpenCode Desktop lifecycle on Fedora graphical hosts
-  tags: [packages, opencode_desktop]
-  ansible.builtin.import_tasks: opencode_desktop.yml
-  when:
-    - "'graphical_desktop' in group_names"
-    - opencode_desktop_install_enabled | default(false) | bool
-      or opencode_desktop_uninstall_enabled | default(false) | bool
-
-- name: Manage Cline Desktop lifecycle on Fedora graphical hosts
-  tags: [packages, cline_desktop]
-  ansible.builtin.import_tasks: cline_desktop.yml
-  when:
-    - "'graphical_desktop' in group_names"
-    - cline_desktop_install_enabled | default(false) | bool
-      or cline_desktop_uninstall_enabled | default(false) | bool
+    - app.value.install_enabled | default(false) | bool
+      or app.value.uninstall_enabled | default(false) | bool
 
 - name: Define Fedora Flatpak applications
   tags: [packages]

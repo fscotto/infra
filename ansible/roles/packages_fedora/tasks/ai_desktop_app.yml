@@ -1,0 +1,185 @@
+---
+# One AI desktop application lifecycle, driven by an `ai_desktop_apps` entry
+# (`app.key` is the app, `app.value` its definition). Installation and removal
+# flags are mutually exclusive; the common pre-task in site.yml enforces it.
+#
+# Two sources are supported:
+#   - `repo`: a signed RPM repository (ChatGPT); removal also retires the
+#     repository and its signing key.
+#   - `rpm`: an unsigned GitHub release RPM (OpenCode, Cline); only the
+#     checksum-verified download makes the local installation trustworthy.
+- name: Set lifecycle facts ({{ app.key }})
+  ansible.builtin.set_fact:
+    packages_fedora_ai_app_install: "{{ app.value.install_enabled | default(false) | bool }}"
+    packages_fedora_ai_app_uninstall: "{{ app.value.uninstall_enabled | default(false) | bool }}"
+
+- name: Validate platform support ({{ app.key }})
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] in app.value.supported_architectures
+      - ansible_facts['distribution_major_version'] in app.value.supported_fedora_versions
+    fail_msg: >-
+      {{ app.key }} supports Fedora {{ app.value.supported_fedora_versions | join(' and ') }}
+      on {{ app.value.supported_architectures | join(' or ') }}; detected
+      Fedora {{ ansible_facts['distribution_major_version'] }} on {{ ansible_facts['architecture'] }}.
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.supported_architectures is defined
+
+- name: Validate RPM architecture ({{ app.key }})
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] in app.value.rpm.checksums
+    fail_msg: "No verified {{ app.key }} RPM for {{ ansible_facts['architecture'] }}."
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.rpm is defined
+
+# Repository-based installation.
+- name: Install RPM signing key ({{ app.key }})
+  ansible.builtin.copy:
+    src: "{{ app.value.repo.gpg_key }}"
+    dest: "/etc/pki/rpm-gpg/{{ app.value.repo.gpg_key }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.repo is defined
+
+- name: Import RPM signing key ({{ app.key }})
+  ansible.builtin.rpm_key:
+    state: present
+    key: "/etc/pki/rpm-gpg/{{ app.value.repo.gpg_key }}"
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.repo is defined
+
+- name: Configure RPM repository ({{ app.key }})
+  ansible.builtin.yum_repository:
+    name: "{{ app.value.repo.name }}"
+    description: "{{ app.value.repo.description }}"
+    baseurl: "{{ app.value.repo.baseurl }}"
+    enabled: true
+    gpgcheck: true
+    repo_gpgcheck: true
+    gpgkey: "file:///etc/pki/rpm-gpg/{{ app.value.repo.gpg_key }}"
+    state: present
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.repo is defined
+
+- name: Install from repository ({{ app.key }})
+  ansible.builtin.dnf:
+    name: "{{ app.value.package }}"
+    state: latest  # noqa: package-latest
+    update_cache: true
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.repo is defined
+
+# Release-RPM installation. Runs the stat for both flows so the register is valid.
+- name: Check for cached RPM ({{ app.key }})
+  ansible.builtin.stat:
+    path: "{{ app.value.rpm.path }}"
+    get_checksum: false
+  register: packages_fedora_ai_app_rpm_cache
+  when: app.value.rpm is defined
+
+- name: Download verified RPM ({{ app.key }})
+  ansible.builtin.get_url:
+    url: "{{ app.value.rpm.url }}"
+    dest: "{{ app.value.rpm.path }}"
+    checksum: "{{ app.value.rpm.checksums[ansible_facts['architecture']] }}"
+    owner: root
+    group: root
+    mode: "0644"
+  # get_url only sends HEAD in check mode and cannot populate a cold cache.
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.rpm is defined
+    - not ansible_check_mode
+
+- name: Install from the verified RPM ({{ app.key }})
+  ansible.builtin.dnf:
+    name: "{{ app.value.rpm.path }}"
+    state: present
+    # Upstream ships an unsigned RPM. The download above verifies its pinned
+    # SHA-256; do not disable signature checks in system repository settings.
+    disable_gpg_check: true
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.rpm is defined
+    - not ansible_check_mode
+      or packages_fedora_ai_app_rpm_cache.stat.exists
+
+- name: Explain cold-cache check-mode limitation ({{ app.key }})
+  ansible.builtin.debug:
+    msg: >-
+      A real run will download and SHA-256 verify {{ app.key }}
+      {{ app.value.rpm.version }} before ensuring it is installed.
+      The RPM is not cached, so this dry run cannot validate DNF dependencies.
+  when:
+    - packages_fedora_ai_app_install
+    - app.value.rpm is defined
+    - ansible_check_mode
+    - not packages_fedora_ai_app_rpm_cache.stat.exists
+
+# Removal. Package names are verified against the vendors' RPM metadata; removal
+# never touches npm-managed CLI counterparts, GNOME favorites or user data.
+- name: Remove package ({{ app.key }})
+  ansible.builtin.dnf:
+    name: "{{ app.value.package }}"
+    state: absent
+  when: packages_fedora_ai_app_uninstall
+
+- name: Remove RPM repository ({{ app.key }})
+  ansible.builtin.yum_repository:
+    name: "{{ app.value.repo.name }}"
+    state: absent
+  when:
+    - packages_fedora_ai_app_uninstall
+    - app.value.repo is defined
+
+# Erasing the chatgpt package also removes the signing-key file from
+# /etc/pki/rpm-gpg (observed on ikaros), so by the time this task runs a
+# file-based rpm_key lookup can no longer resolve the key. Retire the
+# imported key by its fingerprint instead: rpm_key is idempotent when the
+# key is not in the RPM database, and the key file converges away below.
+- name: Remove RPM signing key from the RPM database ({{ app.key }})
+  ansible.builtin.rpm_key:
+    state: absent
+    key: "{{ app.value.repo.gpg_key_id }}"
+  when:
+    - packages_fedora_ai_app_uninstall
+    - app.value.repo is defined
+
+- name: Remove RPM signing key file ({{ app.key }})
+  ansible.builtin.file:
+    path: "/etc/pki/rpm-gpg/{{ app.value.repo.gpg_key }}"
+    state: absent
+  when:
+    - packages_fedora_ai_app_uninstall
+    - app.value.repo is defined
+
+# Clean every cached download so retirement also removes outdated pins.
+- name: Find cached RPM downloads ({{ app.key }})
+  ansible.builtin.find:
+    paths: /var/cache
+    patterns: "{{ app.value.rpm.cache_glob }}"
+    file_type: file
+  register: packages_fedora_ai_app_cached_rpms
+  when:
+    - packages_fedora_ai_app_uninstall
+    - app.value.rpm is defined
+
+- name: Remove cached RPM downloads ({{ app.key }})
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ packages_fedora_ai_app_cached_rpms.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when:
+    - packages_fedora_ai_app_uninstall
+    - app.value.rpm is defined

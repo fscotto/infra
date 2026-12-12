@@ -222,8 +222,11 @@ func generate(project, language, home string, selected []string, local []string,
 			addExtension(id)
 		}
 	}
+	// Copilot is left out even when the local VS Code has it installed.
 	for _, id := range local {
-		addExtension(strings.TrimSpace(id))
+		if id = strings.TrimSpace(id); !strings.HasPrefix(strings.ToLower(id), "github.copilot") {
+			addExtension(id)
+		}
 	}
 	slices.Sort(extensions)
 	config := map[string]any{
@@ -231,7 +234,12 @@ func generate(project, language, home string, selected []string, local []string,
 		"build":      map[string]string{"dockerfile": "Dockerfile"},
 		"remoteUser": "vscode", "updateRemoteUserUID": true,
 		"containerEnv": map[string]string{"HOME": home}, "mounts": mounts,
-		"customizations": map[string]any{"vscode": map[string]any{"extensions": extensions}},
+		"customizations": map[string]any{"vscode": map[string]any{
+			"extensions": extensions,
+			// Copilot Chat is built into VS Code and cannot be uninstalled; this
+			// setting hides it. Agent extensions keep their own views.
+			"settings": map[string]any{"chat.disableAIFeatures": true},
+		}},
 	}
 	if len(selected) > 0 {
 		packages := []string{}

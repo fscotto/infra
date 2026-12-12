@@ -98,27 +98,40 @@ chatgpt_desktop_uninstall_enabled: true
 opencode_desktop_install_enabled: false
 opencode_desktop_uninstall_enabled: true
 
+# Each entry is applied by tasks/ai_desktop_app.yml. `repo` describes a signed
+# RPM repository; `rpm` a checksum-verified release download.
 ai_desktop_apps:
   chatgpt_desktop:
     install_enabled: "{{ chatgpt_desktop_install_enabled }}"
     uninstall_enabled: "{{ chatgpt_desktop_uninstall_enabled }}"
+    package: chatgpt
+    supported_fedora_versions: ["43", "44", "45"]
+    supported_architectures: [x86_64, aarch64]
+    repo:
+      name: openai-chatgpt
+      description: ChatGPT
+      baseurl: https://persistent.oaistatic.com/codex-app-prod/linux/rpm/$basearch
+      gpg_key: RPM-GPG-KEY-chatgpt-3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4.asc
+      # SHA-1 fingerprint used to retire the imported key from the RPM database:
+      # erasing the package also removes the deployed key file.
+      gpg_key_id: "3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4"
   opencode_desktop:
     install_enabled: "{{ opencode_desktop_install_enabled }}"
     uninstall_enabled: "{{ opencode_desktop_uninstall_enabled }}"
+    package: opencode
+    rpm:
+      version: "{{ opencode_desktop_version }}"
+      url: "{{ opencode_desktop_rpm_url }}"
+      path: "{{ opencode_desktop_rpm_path }}"
+      checksums: "{{ opencode_desktop_rpm_checksums }}"
+      cache_glob: "opencode-desktop-*.rpm"
   cline_desktop:
     install_enabled: "{{ cline_desktop_install_enabled | default(false) }}"
     uninstall_enabled: "{{ cline_desktop_uninstall_enabled | default(false) }}"
-
-chatgpt_desktop_supported_fedora_versions:
-  - "43"
-  - "44"
-  - "45"
-chatgpt_desktop_supported_architectures:
-  - x86_64
-  - aarch64
-chatgpt_desktop_rpm_gpg_key: RPM-GPG-KEY-chatgpt-3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4.asc
-# SHA-1 fingerprint of the signing key, used to retire the imported key from
-# the RPM database: erasing the chatgpt package also removes the deployed
-# key file, so rpm_key removal cannot depend on that file existing.
-chatgpt_desktop_rpm_gpg_key_id: "3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4"
-chatgpt_desktop_rpm_repository: https://persistent.oaistatic.com/codex-app-prod/linux/rpm/$basearch
+    package: cline
+    rpm:
+      version: "{{ cline_desktop_version }}"
+      url: "{{ cline_desktop_rpm_url }}"
+      path: "{{ cline_desktop_rpm_path }}"
+      checksums: "{{ cline_desktop_rpm_checksums }}"
+      cache_glob: "cline-desktop-*.rpm"

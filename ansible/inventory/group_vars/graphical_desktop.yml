@@ -1,3 +1,5 @@
 ---
 host_capabilities:
   - graphical_desktop
+claude_code_install_enabled: true
+claude_code_uninstall_enabled: false

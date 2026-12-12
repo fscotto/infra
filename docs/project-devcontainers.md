@@ -47,7 +47,9 @@ Code extension of each selected agent (`cline` → `saoudrizwan.claude-dev`,
 `Google.geminicodeassist`, `opencode` → `sst-dev.opencode`) and every extension
 installed in the local VS Code, captured through `code --list-extensions` at
 generation time; regenerate after installing or removing extensions on the
-host. Without a local VS Code on PATH only the profile and agent extensions are
+host. GitHub Copilot extensions are never copied, and every generated container
+sets `chat.disableAIFeatures` to hide the built-in Copilot Chat; agent extensions
+keep their own views. Without a local VS Code on PATH only the profile and agent extensions are
 included. Open the project in local VS
 Code (in Fedora WSL on deadalus) and choose **Reopen in Container**. The generator
 never builds or starts a container, selects a Docker context, modifies application

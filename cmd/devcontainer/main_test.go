@@ -99,6 +99,25 @@ func TestProfiles(t *testing.T) {
 		})
 	}
 }
+func TestCopilotDisabled(t *testing.T) {
+	home, project := setup(t)
+	target, err := generate(project, "go", home, nil, []string{"GitHub.copilot", "github.copilot-chat", "github.remotehub"}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config map[string]any
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
+		t.Fatal(err)
+	}
+	vscode := config["customizations"].(map[string]any)["vscode"].(map[string]any)
+	if vscode["settings"].(map[string]any)["chat.disableAIFeatures"] != true {
+		t.Fatal("the built-in chat must be disabled")
+	}
+	got := extensionsOf(t, target)
+	if !slices.Contains(got, "github.remotehub") || slices.ContainsFunc(got, func(id string) bool { return strings.HasPrefix(strings.ToLower(id), "github.copilot") }) {
+		t.Fatalf("wrong extensions: %v", got)
+	}
+}
 func TestLanguageToolchains(t *testing.T) {
 	home, project := setup(t)
 	python, err := generate(project, "python", home, nil, nil, false)

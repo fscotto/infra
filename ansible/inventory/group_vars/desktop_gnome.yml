@@ -128,6 +128,7 @@ thunderbird_icloud_addressbook_uid: 9e0b7c4a-2d51-4a8f-b6c3-1f7d5e2a8b46
 
 # Native VS Code; opt in to managing settings only after defining them.
 vscode_extensions:
+  - anthropic.claude-code
   - esbenp.prettier-vscode
   - github.remotehub
   - ms-azuretools.vscode-containers
@@ -145,8 +146,10 @@ vscode_extensions:
   - pkief.material-icon-theme
   - redhat.vscode-xml
   - redhat.vscode-yaml
-  - saoudrizwan.claude-dev
   - vscodevim.vim
+# Extensions removed when present; an entry must not also appear above.
+vscode_removed_extensions:
+  - saoudrizwan.claude-dev
 # Managed user settings deploy as a full-file overlay with a timestamped backup;
 # any manual settings.json edit is converged away on the next run. These keys cover
 # the podman Dev Containers engine selection and the Container Tools clients.

@@ -1,0 +1,84 @@
+---
+- name: Resolve the Ollama user ID
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ effective_username }}"
+
+- name: Manage the rootless Ollama container
+  become: true
+  become_user: "{{ effective_username }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[effective_username][1] }}"
+  block:
+    - name: Ensure the Ollama directories exist
+      ansible.builtin.file:
+        path: "{{ effective_user_home }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - .config/containers/systemd
+        - .local/share/ollama
+
+    - name: Pull the pinned Ollama image
+      containers.podman.podman_image:
+        name: "{{ ollama_image }}"
+
+    - name: Install the Ollama Quadlet
+      ansible.builtin.template:
+        src: ollama.container.j2
+        dest: "{{ effective_user_home }}/.config/containers/systemd/ollama.container"
+        mode: "0644"
+      notify: Restart Ollama
+
+    # Restart now: a later failure would drop the handler, and an unchanged
+    # Quadlet would not notify it again on the next run.
+    - name: Apply pending Ollama restart
+      ansible.builtin.meta: flush_handlers
+
+    - name: Start the Ollama service
+      ansible.builtin.systemd:
+        name: ollama.service
+        scope: user
+        state: started
+        daemon_reload: true
+      when: not ansible_check_mode
+
+    - name: List installed Ollama models
+      ansible.builtin.uri:
+        url: http://127.0.0.1:11434/api/tags
+        return_content: true
+      register: packages_fedora_ollama_tags
+      check_mode: false
+      retries: 30
+      delay: 2
+      until: packages_fedora_ollama_tags.status == 200
+      when: not ansible_check_mode
+
+    - name: Pull missing Ollama models
+      ansible.builtin.command:
+        argv: [podman, exec, ollama, ollama, pull, "{{ item }}"]
+      loop: "{{ ollama_models }}"
+      changed_when: true
+      when:
+        - not ansible_check_mode
+        - item not in (packages_fedora_ollama_tags.json.models | map(attribute='name') | list)
+
+- name: Ensure the OpenCode configuration directory exists
+  ansible.builtin.file:
+    path: "{{ effective_user_home }}/.config/opencode"
+    state: directory
+    owner: "{{ effective_username }}"
+    group: "{{ effective_user_group }}"
+    mode: "0755"
+  when: ai_agents.opencode.deploy_enabled | bool
+
+# OpenCode merges opencode.jsonc over the shared opencode.json, so the local
+# provider stays on hosts that actually run Ollama.
+- name: Register the local Ollama models in OpenCode
+  ansible.builtin.template:
+    src: opencode-ollama.jsonc.j2
+    dest: "{{ effective_user_home }}/.config/opencode/opencode.jsonc"
+    owner: "{{ effective_username }}"
+    group: "{{ effective_user_group }}"
+    mode: "0644"
+  when: ai_agents.opencode.deploy_enabled | bool

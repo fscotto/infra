@@ -58,6 +58,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 - Focused checks:
   - Emacs is disabled by default; temporary Emacs check: `ansible-playbook ansible/site.yml --limit <host> --tags emacs --check --diff -e emacs_enabled=true`
   - AI coding agents: `ansible-playbook ansible/site.yml --limit <host> --tags ai_agents --check --diff`
+  - Ikaros local Ollama service and models: `ansible-playbook ansible/site.yml --limit ikaros --tags ollama --check --diff`
   - AI desktop apps lifecycle: `ansible-playbook ansible/site.yml --limit ikaros --tags chatgpt,opencode_desktop,cline_desktop --check --diff`
   - Mail bootstrap: `sh -n scripts/bootstrap_mail.sh` and `shellcheck scripts/bootstrap_mail.sh`
   - Thunderbird iCloud profile: `ansible-playbook ansible/site.yml --limit ikaros --tags thunderbird --check --diff`
@@ -586,6 +587,12 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
 - WSL (`deadalus`) installs Claude Code, Codex and the Cline CLI; every other managed agent (including IBM Bob) is disabled and selected for removal through host overrides. `cline_deploy_enabled: true` also keeps Cline's cross-tool AGENTS pointer, global rules, and shared `~/.config/ai` context deployed on the host for the ecaas/cdp devcontainer bind mounts. Existing user state remains untouched.
 - `dotfiles_common` deploys `ai_agents_dotfiles` and renders `ai_agents_templates` only when deployment is enabled.
 - Removal is limited to the managed npm packages and `/usr/local/bin/bob`; never remove agent dotfiles, instructions, credentials, or user data.
+- Hosts declaring `ollama_models` (currently `ikaros`, tag `ollama`) run Ollama as a rootless
+  user Quadlet (`ollama.service`, digest-pinned `ollama_image`) published only on
+  `127.0.0.1:11434`, with `/dev/dri` for Vulkan, `ollama_context_length`, and models under
+  `~/.local/share/ollama`. Ansible also writes `~/.config/opencode/opencode.jsonc`, merged over
+  the shared `opencode.json`, without changing OpenCode's default model. The Fedora `ollama`
+  package is not used: its version cannot pull current models.
 - Keep `.config/ai/` as the common instruction source; update agent-specific entrypoints to reference it rather than duplicating instruction text.
 - Fedora desktop AI apps (`chatgpt_desktop`, `opencode_desktop`, `cline_desktop`) follow the same lifecycle pattern through `ai_desktop_apps` in `ansible/inventory/group_vars/fedora.yml`, applied by one looped task (`packages_fedora/tasks/ai_desktop_app.yml`) driven by each entry's `repo` or `rpm` definition; `install_enabled` and `uninstall_enabled` are independent per app and mutually exclusive (enforced by the common pre-task).
 - ChatGPT desktop is retired with removal selected by default so leftovers converge away on graphical hosts; Cline Desktop is retired through `desktop_gnome` group vars (install off, removal on); OpenCode Desktop keeps removal selected by default because Cline replaced it.

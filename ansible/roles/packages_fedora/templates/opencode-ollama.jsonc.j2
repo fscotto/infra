@@ -1,0 +1,30 @@
+// Managed by Ansible: local Ollama provider.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": {
+        "baseURL": "http://127.0.0.1:11434/v1"
+      },
+      "models": {
+{% for model in ollama_models %}
+        {{ model | to_json }}: {
+          "name": {{ (model ~ ' (local)') | to_json }},
+          "tool_call": true,
+{% if model in (ollama_opencode_no_thinking_models | default([])) %}
+          "options": {
+            "reasoningEffort": "none"
+          },
+{% endif %}
+          "limit": {
+            "context": {{ ollama_context_length }},
+            "output": 8192
+          }
+        }{{ '' if loop.last else ',' }}
+{% endfor %}
+      }
+    }
+  }
+}

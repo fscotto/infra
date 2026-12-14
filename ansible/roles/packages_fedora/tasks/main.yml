@@ -114,6 +114,11 @@
     state: absent
   when: (fedora_removed_packages | default([])) | length > 0
 
+- name: Configure the local Ollama service and models
+  tags: [packages, ollama]
+  ansible.builtin.import_tasks: ollama.yml
+  when: (ollama_models | default([])) | length > 0
+
 - name: Add user to docker group
   tags: [packages]
   ansible.builtin.user:

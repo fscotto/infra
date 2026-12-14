@@ -18,6 +18,20 @@ host_packages:
   - openssh-server
   - mesa-vulkan-drivers
 
+# Local model for file and mail classification. It must support tool calling and
+# fit comfortably in RAM next to the desktop session.
+# Fedora's ollama package is too old for current models, so Ollama runs as a
+# rootless container. Update the tag and digest together.
+ollama_image: >-
+  docker.io/ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
+ollama_models:
+  - qwen3.5:9b
+# Models that OpenCode calls without thinking: on this iGPU it dominates latency.
+ollama_opencode_no_thinking_models:
+  - qwen3.5:9b
+# Ollama's default window is too small for an agent such as OpenCode.
+ollama_context_length: 32768
+
 host_firewalld_rich_rules:
   - rule family="ipv4" source address="192.168.0.0/24" service name="ssh" accept
 

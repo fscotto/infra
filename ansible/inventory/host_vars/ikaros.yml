@@ -30,7 +30,7 @@ ollama_models:
 ollama_opencode_no_thinking_models:
   - qwen3.5:9b
 # Ollama's default window is too small for an agent such as OpenCode.
-ollama_context_length: 32768
+ollama_context_length: 131072 
 
 host_firewalld_rich_rules:
   - rule family="ipv4" source address="192.168.0.0/24" service name="ssh" accept

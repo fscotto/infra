@@ -8,6 +8,7 @@ enabled_services:
 
 workstation_dev_wsl_packages:
   - buildah
+  - gh
   - helm
   # Fedora ships the kubectl client binary in the kubernetes-client package.
   - kubernetes-client

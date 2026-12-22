@@ -9,7 +9,7 @@ FROM docker.io/library/docker:28-cli AS docker
 FROM registry.fedoraproject.org/fedora:45
 USER root
 RUN dnf -y --setopt=install_weak_deps=False install \
-      bash-completion ca-certificates curl findutils fzf git git-delta git-lfs glab gnupg2 less \
+      bash-completion ca-certificates curl findutils fish fzf git git-delta git-lfs glab gnupg2 less \
       openssh-clients procps-ng ripgrep sudo tar unzip vim-enhanced which zoxide \
     && dnf clean all \
     && useradd --create-home --shell /bin/bash vscode \
@@ -54,6 +54,11 @@ RUN arch="$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)" \
     && rm -rf /tmp/kubectl /tmp/helm.tgz "/tmp/linux-${arch}" \
     && kubectl version --client \
     && helm version --short
+# Docker would create the parents of the ~/.config and ~/.local bind mounts as
+# root and fish could not write its state there.
+RUN install -d -o vscode -g vscode /home/vscode/.config /home/vscode/.config/fish \
+      /home/vscode/.local /home/vscode/.local/share /home/vscode/.local/share/fish
+COPY --chown=vscode:vscode config.fish /home/vscode/.config/fish/config.fish
 COPY --chown=vscode:vscode bashrc /home/vscode/.bashrc
 COPY --chown=vscode:vscode bashrc.aliases /home/vscode/.bashrc.aliases
 USER vscode

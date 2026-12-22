@@ -30,6 +30,7 @@
     {{ ('type=bind,source=' ~ user_home ~ '/.config/ai,target=/home/vscode/.config/ai,readonly') | to_json }},
     {{ ('type=bind,source=' ~ user_home ~ '/.bashrc.d,target=/home/vscode/.bashrc.d,readonly') | to_json }},
     {{ ('type=bind,source=' ~ user_home ~ '/.local/state/devcontainer-bash-history/cdp,target=/home/vscode/.bash_history.d') | to_json }},
+    {{ ('type=bind,source=' ~ user_home ~ '/.local/state/devcontainer-fish/cdp,target=/home/vscode/.local/share/fish') | to_json }},
     {{ ('type=bind,source=' ~ user_home ~ '/.claude,target=/home/vscode/.claude') | to_json }},
     {{ ('type=bind,source=' ~ user_home ~ '/.cline,target=/home/vscode/.cline') | to_json }},
     {{ ('type=bind,source=' ~ user_home ~ '/.agents,target=/home/vscode/.agents,readonly') | to_json }},
@@ -54,6 +55,12 @@
         "emmanuelbeziat.vscode-great-icons"
       ],
       "settings": {
+        "terminal.integrated.profiles.linux": {
+          "bash": { "path": "/bin/bash", "icon": "terminal-bash" },
+          "fish": { "path": "/usr/bin/fish" }
+        },
+        "terminal.integrated.defaultProfile.linux": "fish",
+        "terminal.integrated.automationProfile.linux": { "path": "/bin/bash" },
         "workbench.iconTheme": "vscode-great-icons",
         "claudeCode.disableLoginPrompt": true,
         "claudeCode.preferredLocation": "panel",

@@ -7,7 +7,7 @@ ansible-playbook ansible/site.yml --limit deadalus --tags ecaas_devcontainer -K
 ```
 
 This creates `~/Work/sipo/ecaas/.devcontainer/` and deploys `devcontainer.json`,
-`Dockerfile` and `bashrc`, backing up previous versions if they change. It does
+`Dockerfile`, `bashrc`, `bashrc.aliases` and `config.fish`, backing up previous versions if they change. It does
 not clone or modify application sources, change VS Code's Windows settings, or
 start Docker containers. The Docker context selection remains in the local
 WSL/VS Code setup.
@@ -31,6 +31,20 @@ production `npm-tunnel` alias. The image
 does not load the WSL host's production aliases or Bash history.
 Run the deploy and rebuild the container to pick up changes to the shared Bash
 configuration.
+
+## fish
+
+New VS Code terminals open in fish, configured by
+`dotfiles/common/.config/fish/config.fish`: the same aliases, prompt, `fzf`
+theme, `zoxide` and `mkcd`/`extract` helpers as the Bash configuration. The
+variables exported by the mounted `~/.bashrc.d` are imported through Bash.
+Bash remains the login shell and the shell for VS Code tasks and debugging, and
+is still available from the terminal profile menu.
+
+fish history persists across rebuilds in `~/.local/state/devcontainer-fish/ecaas`
+on WSL, separate from the Bash history. The managed Fedora hosts do not receive
+this fish configuration. Run the deploy and rebuild the container to pick up
+changes to it.
 
 ## Git, HTTPS, and SSH
 

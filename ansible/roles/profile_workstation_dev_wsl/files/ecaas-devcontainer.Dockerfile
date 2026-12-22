@@ -11,7 +11,7 @@ FROM docker.io/library/docker:28-cli AS docker
 FROM registry.fedoraproject.org/fedora:45
 USER root
 RUN dnf -y --setopt=install_weak_deps=False install \
-      bash-completion ca-certificates curl findutils fzf git git-delta git-lfs glab gnupg2 less \
+      bash-completion ca-certificates curl findutils fish fzf git git-delta git-lfs glab gnupg2 less \
       openssh-clients procps-ng ripgrep sudo tar unzip vim-enhanced which zoxide \
     && dnf clean all \
     && useradd --create-home --shell /bin/bash vscode \
@@ -41,6 +41,11 @@ RUN ln -s /usr/share/maven/bin/mvn /usr/local/bin/mvn \
     && npm cache clean --force \
     && glab --version \
     && delta --version
+# Docker would create the parents of the ~/.config and ~/.local bind mounts as
+# root and fish could not write its state there.
+RUN install -d -o vscode -g vscode /home/vscode/.config /home/vscode/.config/fish \
+      /home/vscode/.local /home/vscode/.local/share /home/vscode/.local/share/fish
+COPY --chown=vscode:vscode config.fish /home/vscode/.config/fish/config.fish
 COPY --chown=vscode:vscode bashrc /home/vscode/.bashrc
 COPY --chown=vscode:vscode bashrc.aliases /home/vscode/.bashrc.aliases
 # Docker would create the parent of the contexts bind mount as root and VS Code

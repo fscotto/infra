@@ -7,7 +7,7 @@ ansible-playbook ansible/site.yml --limit deadalus --tags ecaas_devcontainer -K
 ```
 
 This creates `~/Work/sipo/ecaas/.devcontainer/` and deploys `devcontainer.json`,
-`Dockerfile`, `bashrc`, `bashrc.aliases` and `config.fish`, backing up previous versions if they change. It does
+`Dockerfile`, `bashrc`, `bashrc.aliases`, `fish/` and `starship.toml`, backing up previous versions if they change. It does
 not clone or modify application sources, change VS Code's Windows settings, or
 start Docker containers. The Docker context selection remains in the local
 WSL/VS Code setup.
@@ -36,9 +36,15 @@ configuration.
 
 fish is the login shell of the `vscode` user and the default VS Code terminal,
 configured by
-`dotfiles/common/.config/fish/config.fish`: the same aliases, prompt, `fzf`
-theme, `zoxide` and `mkcd`/`extract` helpers as the Bash configuration. The
-variables exported by the mounted `~/.bashrc.d` are imported through Bash.
+`dotfiles/common/.config/fish/` and `dotfiles/common/.config/starship.toml`. They
+restore the configuration removed from the personal dotfiles repository in
+`a92e045`: Starship prompt and Catppuccin Frappe colors, the vendored `fzf.fish`
+key bindings, `eza` and `bat` aliases, `!!`/`!$` and helper functions. The Git
+aliases, `zoxide`, `mkcd` and `extract` match the Bash configuration. Desktop,
+Homebrew, mise, Rust and Haskell integration is left out. The prompt and `eza`
+icons need a Nerd Font in the VS Code terminal. The variables exported by the
+mounted `~/.bashrc.d` are imported through Bash.
+Starship is a checksum-pinned release binary; `bat`, `eza` and `fd` come from Fedora.
 VS Code tasks and debugging still run in Bash, which is also available from the
 terminal profile menu.
 

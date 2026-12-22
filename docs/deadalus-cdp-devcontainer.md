@@ -34,12 +34,13 @@ ansible-playbook ansible/site.yml --limit deadalus --tags cdp_devcontainer -K
 ```
 
 The deploy writes `~/Work/sipo/cdp/.devcontainer/` (`devcontainer.json`,
-`Dockerfile`, `bashrc`, `bashrc.aliases`, `config.fish`), backing up changed files. It shares
+`Dockerfile`, `bashrc`, `bashrc.aliases`, `fish/`, `starship.toml`), backing up changed files. It shares
 the rendered Git configuration in `~/.local/state/ecaas-devcontainer/git` with
 the ecaas container and therefore also requires the ecaas GitLab CA. Then run
 **Dev Containers: Reopen in Container**. The `ANTHROPIC_AUTH_TOKEN` forwarding
 and credential caveats are the same as for ecaas.
 
+The fish completions for `kubectl` and `helm` are generated at build time.
 fish history persists in `~/.local/state/devcontainer-fish/cdp` on WSL.
 
 Verify inside: `java -version`, `mvn -v`, `node -v` (v20.18.3), `docker info`.

@@ -12,7 +12,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
       bash-completion ca-certificates curl findutils fish fzf git git-delta git-lfs glab gnupg2 less \
       openssh-clients procps-ng ripgrep sudo tar unzip vim-enhanced which zoxide \
     && dnf clean all \
-    && useradd --create-home --shell /bin/bash vscode \
+    && useradd --create-home --shell /usr/bin/fish vscode \
     && echo 'vscode ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vscode \
     && chmod 0440 /etc/sudoers.d/vscode
 COPY --from=jdk25 /usr/lib/jvm/msopenjdk-current/ /usr/lib/jvm/msopenjdk-current/

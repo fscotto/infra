@@ -34,12 +34,13 @@ configuration.
 
 ## fish
 
-New VS Code terminals open in fish, configured by
+fish is the login shell of the `vscode` user and the default VS Code terminal,
+configured by
 `dotfiles/common/.config/fish/config.fish`: the same aliases, prompt, `fzf`
 theme, `zoxide` and `mkcd`/`extract` helpers as the Bash configuration. The
 variables exported by the mounted `~/.bashrc.d` are imported through Bash.
-Bash remains the login shell and the shell for VS Code tasks and debugging, and
-is still available from the terminal profile menu.
+VS Code tasks and debugging still run in Bash, which is also available from the
+terminal profile menu.
 
 fish history persists across rebuilds in `~/.local/state/devcontainer-fish/ecaas`
 on WSL, separate from the Bash history. The managed Fedora hosts do not receive

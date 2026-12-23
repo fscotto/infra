@@ -40,6 +40,14 @@
         group: "{{ user_group }}"
         mode: "0700"
 
+    - name: Ensure the persistent fish data directory mounted into the container exists
+      ansible.builtin.file:
+        path: "{{ user_home }}/.local/state/devcontainer-fish/ecaas"
+        state: directory
+        owner: "{{ username }}"
+        group: "{{ user_group }}"
+        mode: "0700"
+
     - name: Ensure the private ecaas Git state directory exists
       ansible.builtin.file:
         path: "{{ ecaas_agent_state }}"
@@ -124,12 +132,17 @@
         owner: "{{ username }}"
         group: "{{ user_group }}"
         mode: "0644"
+        directory_mode: "0755"
         backup: true
       loop:
         - src: ecaas-devcontainer.Dockerfile
           dest: Dockerfile
         - src: "{{ playbook_dir }}/../dotfiles/common/.bashrc"
           dest: bashrc
+        - src: "{{ playbook_dir }}/../dotfiles/common/.config/fish/"
+          dest: fish/
+        - src: "{{ playbook_dir }}/../dotfiles/common/.config/starship.toml"
+          dest: starship.toml
       loop_control:
         label: "{{ item.dest }}"
 

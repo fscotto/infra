@@ -46,6 +46,7 @@
         ("" "fontspec" t ("lualatex" "xetex"))
         ("" "graphicx" t)
         ("" "longtable" nil)
+        ("normalem" "ulem" t) ; underline and strike-through
         ("" "hyperref" nil)))
 
 (setq org-capture-templates

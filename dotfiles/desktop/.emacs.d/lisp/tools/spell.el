@@ -15,6 +15,11 @@
        (zerop (call-process "hunspell" null-device nil nil "-d" fscotto/spell-dictionaries
                             "-l"))))
 
+;; Hunspell derives its default dictionary from the locale, and Emacs signals an
+;; error during startup when that lookup fails (for example with LANG unset).
+(unless (getenv "DICTIONARY")
+  (setenv "DICTIONARY" (car (split-string fscotto/spell-dictionaries ","))))
+
 (when (fscotto/spell-available-p)
   (setq ispell-program-name "hunspell"
         ispell-really-hunspell t)

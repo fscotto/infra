@@ -20,9 +20,9 @@
 (tool-bar-mode -1)
 (menu-bar-mode -1)
 (scroll-bar-mode -1)
+(setq-default fill-column 120)
 (setq inhibit-startup-screen t
       inhibit-splash-screen t
-      fill-column 120
       undo-limit 8000000
       undo-strong-limit 12000000
       scroll-step 3

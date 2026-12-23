@@ -13,11 +13,13 @@
 
 (setq org-directory (expand-file-name "Org" (getenv "HOME"))
       org-default-notes-file (expand-file-name "inbox.org" org-directory)
-      org-agenda-files (list org-default-notes-file
-                             (expand-file-name "agenda.org" org-directory)
-                             (expand-file-name "notes.org" org-directory)
-                             (expand-file-name "meetings" org-directory)
-                             (expand-file-name "projects" org-directory))
+      org-agenda-files (seq-filter
+                        #'file-exists-p
+                        (list org-default-notes-file
+                              (expand-file-name "agenda.org" org-directory)
+                              (expand-file-name "notes.org" org-directory)
+                              (expand-file-name "meetings" org-directory)
+                              (expand-file-name "projects" org-directory)))
       org-todo-keywords '((sequence "TODO(t)" "NEXT(n)" "WAIT(w)" "|" "DONE(d)" "CANCELLED(c)"))
       org-tag-alist '((:startgroup) ("work" . ?w) ("personal" . ?p) ("meeting" . ?m)
                       ("documentation" . ?d) (:endgroup))
@@ -58,7 +60,10 @@
 
 (add-hook 'org-mode-hook #'org-indent-mode)
 (add-hook 'org-mode-hook #'visual-line-mode)
-(add-hook 'org-mode-hook #'flyspell-mode)
+(add-hook 'org-mode-hook
+          (lambda ()
+            (when (fscotto/spell-available-p)
+              (flyspell-mode 1))))
 
 (org-babel-do-load-languages
  'org-babel-load-languages

@@ -1,9 +1,10 @@
+;;; init.el --- Authoring configuration -*- lexical-binding: t; -*-
+
 (message "Loading authoring configuration...")
 
 (fscotto/load-modules
  'core/packages
  'core/ui
- 'core/performance
  'core/editor
  'core/keybindings
  'core/buffer

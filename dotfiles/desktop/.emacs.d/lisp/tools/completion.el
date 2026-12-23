@@ -7,10 +7,6 @@
   :config
   (ivy-mode 1))
 
-(use-package consult
-  :ensure t
-  :defer t)
-
 (use-package orderless
   :ensure t
   :custom

@@ -11,3 +11,5 @@ eln-cache/
 /auto/
 /server/
 /network-security.data
+/backups/
+/auto-saves/

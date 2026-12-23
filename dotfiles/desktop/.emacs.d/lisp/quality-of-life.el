@@ -2,7 +2,9 @@
 
 (recentf-mode 1)
 (savehist-mode 1)
-(fido-mode 1)
+(save-place-mode 1)
+(global-auto-revert-mode 1)
+(delete-selection-mode 1)
 (global-visual-line-mode 1)
 (setq history-length 200
       recentf-max-saved-items 200

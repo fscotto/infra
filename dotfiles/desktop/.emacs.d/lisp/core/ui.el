@@ -16,7 +16,6 @@
 
 (set-frame-font fscotto/default-font nil t)
 (add-to-list 'default-frame-alist `(font . ,fscotto/default-font))
-(add-to-list 'default-frame-alist '(fullscreen . maximized))
 
 (tool-bar-mode -1)
 (menu-bar-mode -1)

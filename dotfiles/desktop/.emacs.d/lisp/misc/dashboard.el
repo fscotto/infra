@@ -4,6 +4,8 @@
 
 ;; Show the dashboard on regular startup and on empty emacsclient frames.
 
+(require 'use-package)
+
 (use-package dashboard
   :ensure t
   :init
@@ -33,6 +35,6 @@
 (with-eval-after-load 'server
   (add-hook 'server-after-make-frame-hook #'fscotto/show-dashboard-on-client-frame))
 
-(provide 'dashboard)
+(provide 'misc/dashboard)
 
-;;; misc-dashboard.el ends here
+;;; dashboard.el ends here

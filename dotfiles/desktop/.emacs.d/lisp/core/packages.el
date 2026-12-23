@@ -5,11 +5,13 @@
   :config
   ;; Setting repo priorities
   (setq package-archive-priorities
-	'(("melpa-stable" . 2)
-	  ("MELPA" . 1)
-	  ("gnu" . 0)))
+	'(("melpa" . 2)
+	  ("gnu" . 1)
+	  ("melpa-stable" . 0)))
   ;; Setting repo URL
   (setq package-archives
-	'(("melpa-stable" . "https://stable.melpa.org/packages/")
-	  ("MELPA" . "https://melpa.org/packages/")
-	  ("gnu" . "https://elpa.gnu.org/packages/"))))
+	'(("melpa" . "https://melpa.org/packages/")
+	  ("gnu" . "https://elpa.gnu.org/packages/")
+	  ("melpa-stable" . "https://stable.melpa.org/packages/"))))
+
+(provide 'core/packages)

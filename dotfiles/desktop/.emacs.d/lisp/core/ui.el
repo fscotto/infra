@@ -14,8 +14,13 @@
     (_ "monospace 14"))
   "Default font for graphical Emacs frames on the current platform.")
 
-(set-frame-font fscotto/default-font nil t)
-(add-to-list 'default-frame-alist `(font . ,fscotto/default-font))
+;; A missing font must not abort the rest of the configuration.  In a daemon no
+;; font can be looked up yet, so the default is applied to its future frames.
+(if (and (display-graphic-p)
+         (not (find-font (font-spec :name fscotto/default-font))))
+    (message "Font not available: %s" fscotto/default-font)
+  (set-frame-font fscotto/default-font nil t)
+  (add-to-list 'default-frame-alist `(font . ,fscotto/default-font)))
 
 (tool-bar-mode -1)
 (menu-bar-mode -1)

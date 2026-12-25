@@ -1,4 +1,4 @@
-// Command devcontainer generates project configurations sharing host Git and agent state.
+// Command devcontainer-gen generates project configurations sharing host Git and agent state.
 package main
 
 import (
@@ -329,13 +329,13 @@ func discoverLocalExtensions(stderr io.Writer) []string {
 }
 
 func run(args []string, home string, out, stderr io.Writer) error {
-	flags := flag.NewFlagSet("devcontainer", flag.ContinueOnError)
+	flags := flag.NewFlagSet("devcontainer-gen", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	language := flags.String("language", "", "c-cpp, go, rust, python, node, java, infra, hugo (required)")
 	selection := flags.String("agents", "auto", "auto, none, or comma-separated codex,cline,opencode,claude,gemini")
 	force := flags.Bool("force", false, "Replace the two generated files")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: devcontainer PROJECT --language LANGUAGE [--agents AGENTS] [--force]")
+		fmt.Fprintln(stderr, "Usage: devcontainer-gen PROJECT --language LANGUAGE [--agents AGENTS] [--force]")
 		flags.PrintDefaults()
 	}
 	// Accept the project's original position before the flags as well as flags first.

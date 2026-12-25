@@ -4,17 +4,19 @@
 Go 1.22 or newer, from an `infra` checkout:
 
 ```sh
-go -C cmd/devcontainer build -o "$HOME/.local/bin/devcontainer" .
+go -C cmd/devcontainer build -o "$HOME/.local/bin/devcontainer-gen" .
 ```
 
 Create `~/.local/bin` first if needed and keep it on `PATH`. The resulting binary
-has no Python dependency. Run it on **the development host**, against an existing
-project:
+has no Python dependency. The name is `devcontainer-gen` on purpose: the official
+Dev Container CLI owns `devcontainer`, and `~/.local/bin` precedes `/usr/local/bin`
+in `PATH`, so a generator installed under that name would shadow the CLI. Run the
+generator on **the development host**, against an existing project:
 
 ```sh
-devcontainer ~/src/my-project --language go
-devcontainer ~/src/my-project --language python --agents codex,cline
-devcontainer ~/src/my-project --language c-cpp --agents none
+devcontainer-gen ~/src/my-project --language go
+devcontainer-gen ~/src/my-project --language python --agents codex,cline
+devcontainer-gen ~/src/my-project --language c-cpp --agents none
 ```
 
 ## Ansible deployment
@@ -25,11 +27,17 @@ On ikaros, nymph or deadalus, from the local `infra` checkout:
 ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator -K
 ```
 
-Replace the limit with `nymph` or `deadalus` as appropriate. The task installs
+Replace the limit with `nymph` or `deadalus` as appropriate. The role installs
 Fedora's Go compiler, copies the sources into the user's build cache, compiles
-natively without downloading Go modules, and installs `~/.local/bin/devcontainer`
-with mode `0755`. Subsequent runs update the executable only when its contents
-change. Rebuilds use the Go cache. The role targets Fedora graphical desktops
+natively without downloading Go modules, and installs
+`~/.local/bin/devcontainer-gen` with mode `0755`. Subsequent runs update the
+executable only when its contents change. Rebuilds use the Go cache. The same
+run also installs the official Dev Container CLI
+(`@devcontainers/cli`, version pinned in the role defaults) globally through
+npm, removes a stale `~/.local/bin/devcontainer` left by the old generator name,
+and deploys the `~/.local/bin/dc` wrapper, which always passes
+`--docker-path <engine>` because the CLI has no configuration file or
+environment variable for the engine. The role targets Fedora graphical desktops
 and Fedora development workstations; it does not start any containers.
 
 Check mode validates packages and source deployment but skips compilation and
@@ -162,7 +170,10 @@ deadalus; ikaros explicitly has Podman, while nymph's runtime needs verification
 Podman (5+) works through VS Code's `dev.containers.dockerPath: podman` per the
 official Dev Containers documentation: the extension drives the container CLI
 and needs neither the `podman-docker` shim nor a daemon socket or `DOCKER_HOST`.
-Never install `podman-docker` where docker-ce provides the real Docker CLI
+The CLI reaches the same engine through `--docker-path`, either passed
+explicitly or injected by the deployed `dc` wrapper
+(`dc up --workspace-folder .`, `dc exec --workspace-folder . bash`). Never
+install `podman-docker` where docker-ce provides the real Docker CLI
 (deadalus). Generation alone does not configure the engine; the `desktop_gnome`
 profile deploys `dev.containers.dockerPath: podman` with its managed VS Code
 settings, while compatible

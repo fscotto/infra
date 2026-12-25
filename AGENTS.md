@@ -585,6 +585,7 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
 - Every `ai_agents.<agent>` entry has independent `install_enabled`, `deploy_enabled`, and `uninstall_enabled` flags. Installation and removal must not both be true for the same agent; the common pre-task fails before changes when they conflict.
 - Fedora, Void desktop, and WSL workstation profiles consume the shared agent definitions; do not duplicate package entries in profile-specific vars. IBM Bob on the workstation follows its own flags.
 - WSL (`deadalus`) installs Claude Code, Codex and the Cline CLI; every other managed agent (including IBM Bob) is disabled and selected for removal through host overrides. `cline_deploy_enabled: true` also keeps Cline's cross-tool AGENTS pointer, global rules, and shared `~/.config/ai` context deployed on the host for the ecaas/cdp devcontainer bind mounts. Existing user state remains untouched.
+- `ikaros` and `nymph` remove Codex through host overrides; `~/.codex` stays, so the devcontainer generator's `--agents auto` still selects Codex there until that directory is gone.
 - `dotfiles_common` deploys `ai_agents_dotfiles` and renders `ai_agents_templates` only when deployment is enabled.
 - Removal is limited to the managed npm packages and `/usr/local/bin/bob`; never remove agent dotfiles, instructions, credentials, or user data.
 - Hosts declaring `ollama_models` (currently `ikaros`, tag `ollama`) run Ollama as a rootless
@@ -640,6 +641,13 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
   require target-host validation; do not report generator tests as runtime evidence.
 
 - `devcontainer_generator` builds the CLI natively on Fedora graphical desktops
-  and development workstations and installs it in `~/.local/bin/devcontainer`.
+  and development workstations and installs it in `~/.local/bin/devcontainer-gen`.
+  The name is not `devcontainer`: that belongs to the official Dev Container CLI, and
+  `~/.local/bin` precedes `/usr/local/bin` in `PATH`. The role also installs
+  `@devcontainers/cli` (pinned in `devcontainer_generator_cli_npm_version`), removes a stale
+  `~/.local/bin/devcontainer` generator binary, and deploys the `~/.local/bin/dc` wrapper that
+  injects `--docker-path` for `up`, `build`, `exec` and `set-up`.
   Validate with `ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator --check --diff`;
   check mode skips compilation and binary installation explicitly.
+- `--nvim` is opt-in: it adds the Neovim packages, the `nvimTrees` mounts and `DEVCONTAINER=1`.
+  Absent host trees are reported, never created. This repository manages no Neovim configuration.

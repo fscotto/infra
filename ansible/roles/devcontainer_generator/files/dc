@@ -1,0 +1,36 @@
+#!/bin/sh
+# Run the official Dev Container CLI with an explicitly selected engine.
+#
+# The upstream CLI has neither a configuration file nor an environment variable
+# for the container engine, and this repository manages hosts without Docker, so
+# this wrapper injects --docker-path into the commands that accept it. Set
+# DEVCONTAINER_ENGINE to override the detection (podman, docker, ...).
+set -eu
+
+if ! command -v devcontainer >/dev/null 2>&1; then
+    echo "dc: the official Dev Container CLI is missing (npm install -g @devcontainers/cli)" >&2
+    exit 1
+fi
+
+engine=${DEVCONTAINER_ENGINE:-}
+if [ -z "$engine" ]; then
+    if command -v podman >/dev/null 2>&1; then
+        engine=podman
+    elif command -v docker >/dev/null 2>&1; then
+        engine=docker
+    else
+        echo "dc: neither podman nor docker is on PATH" >&2
+        exit 1
+    fi
+fi
+
+case ${1:-} in
+    up | build | exec | set-up)
+        action=$1
+        shift
+        exec devcontainer "$action" --docker-path "$engine" "$@"
+        ;;
+    *)
+        exec devcontainer "$@"
+        ;;
+esac

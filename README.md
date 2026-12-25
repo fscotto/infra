@@ -598,6 +598,9 @@ instructions, credentials, and user data. Installation and removal are mutually
 exclusive per agent: the playbook fails before making changes when both flags are
 true for the same agent. Servers set `ai_agents: {}` and therefore manage none.
 
+On `ikaros` and `nymph`, Codex is selected for removal through host overrides;
+`~/.codex` is left in place.
+
 On WSL (`deadalus`), Claude Code, Codex and the Cline CLI are installed through
 `profile_workstation_dev_common`. Every other managed coding agent is disabled through
 host overrides and its managed npm package or `bob` binary is selected for removal.
@@ -900,12 +903,16 @@ The legacy `void` and `desktop` groups remain compatibility parents, so hosts in
 ## Project devcontainer generator
 
 Generate a reusable language environment for an existing project with
-`devcontainer ~/src/project --language python --agents codex,cline`.
+`devcontainer-gen ~/src/project --language python --agents codex,cline`.
 Git and selected coding-agent configuration are shared from the development host.
 See [profiles, host requirements and validation](docs/project-devcontainers.md).
 The ecaas and cdp devcontainers on deadalus keep their Debian images; the
 designed Fedora base migration is recorded in
 [docs/ecaas-cdp-fedora-migration.md](docs/ecaas-cdp-fedora-migration.md).
 
-Deploy `~/.local/bin/devcontainer` on a Fedora desktop/workstation with
+Deploy the generator as `~/.local/bin/devcontainer-gen`, together with the
+official Dev Container CLI and the `~/.local/bin/dc` wrapper, on a Fedora
+desktop/workstation with
 `ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator -K`.
+The generator deliberately does not use the `devcontainer` name: that belongs to
+the official CLI, and `~/.local/bin` precedes `/usr/local/bin` in `PATH`.

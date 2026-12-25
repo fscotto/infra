@@ -1,6 +1,9 @@
-;;; vcs.el --- Optional Git interface -*- lexical-binding: t; -*-
+;;; vcs.el --- Git interface -*- lexical-binding: t; -*-
 
-(autoload 'magit-status "magit" nil t)
-(global-set-key (kbd "C-x g") #'magit-status)
+(require 'use-package)
+
+(use-package magit
+  :ensure t
+  :bind ("C-x g" . magit-status))
 
 (provide 'misc/vcs)

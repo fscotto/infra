@@ -24,6 +24,7 @@ fedora_emacs_packages:
   - texlive-latex
   - texlive-luatex
   - texlive-collection-latexrecommended
+  - texlive-ulem
 
 fedora_docker_packages:
   - docker-ce

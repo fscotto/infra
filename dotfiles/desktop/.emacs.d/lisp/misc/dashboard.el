@@ -6,6 +6,10 @@
 
 (require 'use-package)
 
+;; Dashboard picks its icon set when it loads, so this must come first.
+(use-package nerd-icons
+  :ensure t)
+
 (use-package dashboard
   :ensure t
   :init

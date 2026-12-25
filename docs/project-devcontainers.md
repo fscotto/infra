@@ -17,7 +17,6 @@ generator on **the development host**, against an existing project:
 devcontainer-gen ~/src/my-project --language go
 devcontainer-gen ~/src/my-project --language python --agents codex,cline
 devcontainer-gen ~/src/my-project --language c-cpp --agents none
-devcontainer-gen ~/src/my-project --language go --nvim
 ```
 
 ## Ansible deployment
@@ -115,36 +114,6 @@ delegation enabled, dismiss the warning with "Don't show again" (the flag
 persists for the container's lifetime and reappears once after a full
 rebuild), and do not click "Disable Environments Extension", which would push
 the Ansible extension onto the discovery path it just reported as degraded.
-
-## Neovim inside the container
-
-`--nvim` is for running Neovim inside the project container. It adds `neovim`,
-`fd-find`, `gcc`, `make`, `unzip`, `lazygit`, `tmux` and `nodejs npm` to the image
-(ripgrep and `git` are already in every profile) and mounts four host trees:
-
-| Host path | Container path | Mode |
-| --- | --- | --- |
-| `~/.config/nvim` | `~/.config/nvim` | read-only |
-| `~/.local/share/nvim-container` | `~/.local/share/nvim` | read-write |
-| `~/.local/state/nvim-container` | `~/.local/state/nvim` | read-write |
-| `~/.cache/nvim-container` | `~/.cache/nvim` | read-write |
-
-The configuration stays authoritative on the host whereas plugin checkouts,
-compiled parsers, undo history and cache live in the separate `*-container`
-trees, so they never mix with the host's own Neovim data. The container also
-receives `DEVCONTAINER=1`, which a Neovim configuration can use to detect it.
-
-This repository does not manage a Neovim configuration or create these trees.
-Only trees that already exist are mounted, and generation prints the missing
-ones instead of creating root-owned directories. To use the option, keep your
-own configuration in `~/.config/nvim` and create the other three first:
-
-```sh
-mkdir -p ~/.local/share/nvim-container ~/.local/state/nvim-container ~/.cache/nvim-container
-```
-
-Without them Neovim still runs in the container, with its default configuration
-and with data that is lost when the container is rebuilt.
 
 ## Shared Git and agents
 

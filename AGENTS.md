@@ -649,5 +649,3 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
   injects `--docker-path` for `up`, `build`, `exec` and `set-up`.
   Validate with `ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator --check --diff`;
   check mode skips compilation and binary installation explicitly.
-- `--nvim` is opt-in: it adds the Neovim packages, the `nvimTrees` mounts and `DEVCONTAINER=1`.
-  Absent host trees are reported, never created. This repository manages no Neovim configuration.

@@ -1,0 +1,35 @@
+---
+- name: Verify the host is a healthy Silverblue system
+  ansible.builtin.import_tasks: preflight.yml
+  tags: [always]
+
+- name: Layer the packages the host itself needs
+  ansible.builtin.import_tasks: layers.yml
+  tags: [atomic, atomic:layers, packages]
+
+- name: Deploy the Fedora dotfiles
+  ansible.builtin.import_role:
+    name: packages_fedora
+    tasks_from: dotfiles.yml
+  tags: [atomic, dotfiles, dotfiles:common]
+
+- name: Install the desktop applications
+  ansible.builtin.import_tasks: flatpaks.yml
+  tags: [atomic, atomic:flatpaks, packages]
+
+- name: Install the Nerd Fonts
+  ansible.builtin.import_role:
+    name: packages_fedora
+    tasks_from: fonts.yml
+  tags: [atomic, atomic:fonts, packages, fonts]
+
+- name: Provide the command-line tools
+  ansible.builtin.import_tasks: box.yml
+  tags: [atomic, atomic:box, packages]
+
+- name: Configure the local Ollama service and models
+  ansible.builtin.import_role:
+    name: packages_fedora
+    tasks_from: ollama.yml
+  tags: [atomic, ollama, packages]
+  when: (ollama_models | default([])) | length > 0

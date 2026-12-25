@@ -1,4 +1,21 @@
 ---
+# The Flatpak keeps its registry in .thunderbird: creating the directory first
+# makes the discovery below select it.
+- name: Ensure the Thunderbird Flatpak data directory exists
+  tags: [thunderbird]
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ username }}"
+    group: "{{ user_group }}"
+    mode: "0700"
+  loop:
+    - "{{ user_home }}/.var"
+    - "{{ user_home }}/.var/app"
+    - "{{ profile_desktop_gnome_thunderbird_home }}"
+    - "{{ profile_desktop_gnome_thunderbird_home }}/.thunderbird"
+  when: profile_desktop_gnome_atomic
+
 - name: Inspect existing Thunderbird profiles without changing them
   tags: [thunderbird]
   ansible.builtin.command:
@@ -6,7 +23,7 @@
       - "{{ ansible_facts.python.executable }}"
       - -c
       - "{{ lookup('ansible.builtin.file', role_path + '/files/thunderbird_profile.py') }}"
-      - "{{ user_home }}"
+      - "{{ profile_desktop_gnome_thunderbird_home }}"
       - "{{ thunderbird_profile_dir }}"
       - "{{ thunderbird_profile_name }}"
   become: true
@@ -84,7 +101,10 @@
   tags: [thunderbird]
   ansible.builtin.stat:
     path: "{{ item }}/application.ini"
-  loop: [/usr/lib64/thunderbird, /usr/lib/thunderbird]
+  loop:
+    - /usr/lib64/thunderbird
+    - /usr/lib/thunderbird
+    - /var/lib/flatpak/app/org.mozilla.thunderbird/current/active/files/lib/thunderbird
   register: thunderbird_installation
   when: not thunderbird_selected.existing_account
 
@@ -93,13 +113,16 @@
   ansible.builtin.copy:
     content: |
       [Compatibility]
-      LastPlatformDir={{ item.item }}
-      LastAppDir={{ item.item }}
+      LastPlatformDir={{ profile_desktop_gnome_thunderbird_dir }}
+      LastAppDir={{ profile_desktop_gnome_thunderbird_dir }}
     dest: "{{ thunderbird_selected.profile }}/compatibility.ini"
     owner: "{{ username }}"
     group: "{{ user_group }}"
     mode: "0600"
     force: false
+  vars:
+    # Inside the sandbox the Flatpak files are mounted on /app.
+    profile_desktop_gnome_thunderbird_dir: "{{ item.item | regex_replace('^/var/lib/flatpak/.*/files/', '/app/') }}"
   loop: "{{ thunderbird_installation.results }}"
   loop_control:
     label: "{{ item.item }}"

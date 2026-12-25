@@ -1,0 +1,36 @@
+---
+- name: List the layered packages missing from the booted system
+  ansible.builtin.shell:
+    cmd: |
+      for package in {{ platform_atomic_layered_packages | map('quote') | join(' ') }}; do
+        rpm -q --whatprovides "$package" >/dev/null 2>&1 || printf '%s\n' "$package"
+      done
+  register: platform_atomic_layers_missing
+  changed_when: false
+  check_mode: false
+
+# Packages already staged for the next boot are left alone by the module.
+- name: Layer the missing packages
+  community.general.rpm_ostree_pkg:
+    name: "{{ platform_atomic_layers_missing.stdout_lines }}"
+    state: present
+  when:
+    - platform_atomic_layers_missing.stdout_lines | length > 0
+    - not ansible_check_mode
+
+- name: Stop until the layered packages are active
+  ansible.builtin.fail:
+    msg: >-
+      Layered {{ platform_atomic_layers_missing.stdout_lines | join(', ') }}.
+      Reboot {{ inventory_hostname }} and run the playbook again: this stop is
+      expected, and the playbook never reboots on its own.
+  when:
+    - platform_atomic_layers_missing.stdout_lines | length > 0
+    - not ansible_check_mode
+
+- name: Report the packages a real run would layer
+  ansible.builtin.debug:
+    msg: "Would layer and require a reboot: {{ platform_atomic_layers_missing.stdout_lines | join(', ') }}"
+  when:
+    - platform_atomic_layers_missing.stdout_lines | length > 0
+    - ansible_check_mode

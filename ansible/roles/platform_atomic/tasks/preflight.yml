@@ -1,0 +1,57 @@
+---
+- name: Check for a booted ostree deployment
+  ansible.builtin.stat:
+    path: /run/ostree-booted
+  register: platform_atomic_ostree_booted
+
+- name: Read the operating system variant
+  ansible.builtin.command:
+    argv: [sed, -n, 's/^VARIANT_ID=//p', /etc/os-release]
+  register: platform_atomic_variant
+  changed_when: false
+  check_mode: false
+
+- name: Fail when atomic_mode is enabled on anything but Silverblue
+  ansible.builtin.assert:
+    that:
+      - platform_atomic_ostree_booted.stat.exists
+      - platform_atomic_variant.stdout | trim('"') == 'silverblue'
+    fail_msg: >-
+      atomic_mode is enabled for {{ inventory_hostname }}, but it is not a
+      booted Fedora Silverblue system
+      (variant: {{ platform_atomic_variant.stdout | default('unknown', true) }}).
+    quiet: true
+
+# With /boot as a bind subdirectory of the root filesystem, ostree cannot
+# remount it, ostree-finalize-staged fails at shutdown and new deployments never
+# reach the bootloader. A real /boot filesystem reports "/" as its FSROOT.
+- name: Read the /boot mount details
+  ansible.builtin.command:
+    argv: [findmnt, -no, FSROOT, /boot]
+  register: platform_atomic_boot_fsroot
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Fail when /boot is not its own filesystem
+  ansible.builtin.assert:
+    that:
+      - platform_atomic_boot_fsroot.rc == 0
+      - platform_atomic_boot_fsroot.stdout_lines | map('trim') | unique == ['/']
+    fail_msg: >-
+      /boot is not a separate filesystem, so layered packages and upgrades would
+      never be activated. Reinstall with a dedicated /boot partition.
+    quiet: true
+
+- name: Read the desktop user account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ platform_atomic_user }}"
+
+# Shared with the later roles, which run exported commands as the desktop user.
+- name: Define the environment of the desktop user
+  ansible.builtin.set_fact:
+    platform_atomic_user_environment:
+      HOME: "{{ platform_atomic_home }}"
+      XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[platform_atomic_user][1] }}"
+      PATH: "{{ platform_atomic_bin_dir }}:/usr/local/bin:/usr/bin:/bin"

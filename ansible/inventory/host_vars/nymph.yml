@@ -1,6 +1,11 @@
 ---
 hostname: nymph
 
+# Opt-in Fedora Silverblue mode, not the default: this host still runs Fedora
+# Workstation. Set to true only after reinstalling it with Silverblue; see
+# docs/atomic-mode.md.
+atomic_mode: false
+
 codex_relay_install_enabled: false
 codex_relay_uninstall_enabled: true
 gemini_cli_install_enabled: false

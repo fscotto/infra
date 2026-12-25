@@ -7,19 +7,20 @@
     enabled: true
     gpgcheck: true
     gpgkey: https://packages.microsoft.com/keys/microsoft.asc
+  when: not (atomic_mode | default(false) | bool)
 
 - name: Install native VS Code
   ansible.builtin.dnf:
     name: code
     state: present
+  when: not (atomic_mode | default(false) | bool)
 
 - name: List installed VS Code extensions
   ansible.builtin.command:
-    argv: [code, --list-extensions]
+    argv: ["{{ profile_desktop_gnome_code }}", --list-extensions]
   become: true
   become_user: "{{ username }}"
-  environment:
-    HOME: "{{ user_home }}"
+  environment: "{{ {'HOME': user_home} | combine(platform_atomic_user_environment | default({})) }}"
   register: vscode_installed_extensions
   changed_when: false
   check_mode: false
@@ -29,11 +30,10 @@
 
 - name: Install missing VS Code extensions
   ansible.builtin.command:
-    argv: [code, --install-extension, "{{ item }}"]
+    argv: ["{{ profile_desktop_gnome_code }}", --install-extension, "{{ item }}"]
   become: true
   become_user: "{{ username }}"
-  environment:
-    HOME: "{{ user_home }}"
+  environment: "{{ {'HOME': user_home} | combine(platform_atomic_user_environment | default({})) }}"
   loop: "{{ vscode_extensions }}"
   when:
     - not ansible_check_mode
@@ -42,11 +42,10 @@
 
 - name: Remove retired VS Code extensions
   ansible.builtin.command:
-    argv: [code, --uninstall-extension, "{{ item }}"]
+    argv: ["{{ profile_desktop_gnome_code }}", --uninstall-extension, "{{ item }}"]
   become: true
   become_user: "{{ username }}"
-  environment:
-    HOME: "{{ user_home }}"
+  environment: "{{ {'HOME': user_home} | combine(platform_atomic_user_environment | default({})) }}"
   loop: "{{ vscode_removed_extensions | default([]) }}"
   when:
     - not ansible_check_mode
@@ -55,7 +54,7 @@
 
 - name: Ensure VS Code user configuration directory exists
   ansible.builtin.file:
-    path: "{{ user_home }}/.config/Code/User"
+    path: "{{ profile_desktop_gnome_code_user_dir }}"
     state: directory
     owner: "{{ username }}"
     group: "{{ user_group }}"
@@ -64,7 +63,7 @@
 
 - name: Deploy explicitly managed VS Code settings
   ansible.builtin.copy:
-    dest: "{{ user_home }}/.config/Code/User/settings.json"
+    dest: "{{ profile_desktop_gnome_code_user_dir }}/settings.json"
     content: "{{ vscode_settings | to_nice_json }}\n"
     owner: "{{ username }}"
     group: "{{ user_group }}"
@@ -74,7 +73,7 @@
 
 - name: Deploy managed VS Code keybindings
   ansible.builtin.copy:
-    dest: "{{ user_home }}/.config/Code/User/keybindings.json"
+    dest: "{{ profile_desktop_gnome_code_user_dir }}/keybindings.json"
     content: "{{ vscode_keybindings | to_nice_json }}\n"
     owner: "{{ username }}"
     group: "{{ user_group }}"

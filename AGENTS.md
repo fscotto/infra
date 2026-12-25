@@ -21,6 +21,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 - Always-on LAN node: `aegis` (Fedora IoT on Raspberry Pi 4, reached through SSH)
 - Hosts intentionally belong to multiple groups; trust `ansible/site.yml` over hostname assumptions.
 - Inventory axes are independent: `platform_*`, `role_*`, and `desktop_*`. Legacy `void` and `desktop` remain compatibility parents.
+- `atomic_mode` is a per-host opt-in switch, false everywhere by default, for desktops reinstalled with Fedora Silverblue. `platform_atomic` then replaces the dnf surface with a few rpm-ostree layers, Flatpaks and the `dev` distrobox; the shared roles stay in use. See `docs/atomic-mode.md`.
 
 ## Working Rules
 - Preserve layering `all -> platform -> role -> desktop -> host`.
@@ -56,7 +57,10 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
   - Aegis NFS client layer: `ansible-playbook ansible/site.yml --limit aegis --tags nfs --list-tasks`
   - Aegis host DNS: `ansible-playbook ansible/site.yml --limit aegis --tags dns --check --diff`
 - Focused checks:
+  - Silverblue mode, opt-in per host: `ansible-playbook ansible/site.yml --limit <host> --tags atomic --check --diff`; the sections are `atomic:layers`, `atomic:flatpaks`, `atomic:fonts` and `atomic:box`, and the preflight always runs. Its package lists are checked by `python3 -m unittest tests.test_atomic_coverage`
   - Emacs is disabled by default; temporary Emacs check: `ansible-playbook ansible/site.yml --limit <host> --tags emacs --check --diff -e emacs_enabled=true`
+  - Neovim/LazyVim configuration: `ansible-playbook ansible/site.yml --limit ikaros --tags nvim --check --diff`
+  - Dev Container CLI, `dc` wrapper and generator rename: `ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator --check --diff`
   - AI coding agents: `ansible-playbook ansible/site.yml --limit <host> --tags ai_agents --check --diff`
   - Ikaros local Ollama service and models: `ansible-playbook ansible/site.yml --limit ikaros --tags ollama --check --diff`
   - AI desktop apps lifecycle: `ansible-playbook ansible/site.yml --limit ikaros --tags chatgpt,opencode_desktop,cline_desktop --check --diff`
@@ -116,6 +120,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 - `desktop_profile` names independently selectable desktop groups such as `desktop_gnome`, `desktop_sway`, and `desktop_niri`. Keep platform-specific session bootstrap in platform-specific roles.
 - `desktop_environment` is fixed to `minimal` for Void desktops. `profile_desktop_common` owns shared Void bootstrap; `profile_desktop_sway` and `profile_desktop_niri` manage the enabled sessions, while `profile_desktop_gnome` copies shared desktop dotfiles for Fedora/GNOME without managing GNOME settings. `desktop_sessions_enabled` and `desktop_default_session` apply to the minimal mode.
 - Emacs has one authoring-oriented `.emacs.d`, deployed by `dotfiles_common` when `emacs_enabled` is true. Fedora/GNOME desktops and workstation profiles enable it; keep platform dependencies in package group vars rather than branching in Emacs Lisp.
+- Neovim/LazyVim is a separate, container-oriented editing surface for Fedora/GNOME desktops. `profile_desktop_gnome` deploys `dotfiles/desktop/.config/nvim/` through `nvim_dotfiles` (tag `nvim`), installs `neovim`, `fd-find` and `lazygit`, creates the host and `*-container` runtime trees, and runs the one-time `nvim --headless "+Lazy! sync" +qa` bootstrap. Do not redeclare the configuration under `desktop_common_dotfiles`, and keep `EDITOR`/`VISUAL` and the Emacs role unchanged unless explicitly requested.
 - NTFS filesystem support is provided by `ntfs-3g` in `ansible/inventory/group_vars/void.yml`.
 - Void user services are managed by `turnstile` and live under `dotfiles/desktop/.config/service/`.
 - `ssh-agent` keeps the stable socket `~/.local/state/ssh-agent/socket`.
@@ -631,6 +636,36 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
 - Aegis iCloudPD has been retired and is no longer managed by this role. Its service, Quadlet,
   data, and MFA state were removed with the operator's explicit authorization.
 
+## Fedora Silverblue Mode
+- `platform_atomic` runs first in `ansible/site.yml`, because the shared roles need Git and the exported
+  commands. After layering packages it stops the host on purpose until the operator reboots it.
+- A package added to a Fedora desktop list also needs an entry in `tests/data/atomic_targets.yml` and,
+  depending on its target, in the `platform_atomic` defaults. The coverage test enforces both.
+- Never export `podman`, `podman-compose` or `distrobox` from the box: the wrapper calls itself forever.
+- Never commit a full `dconf dump`: it holds locations, recent folders and account identifiers. Declare
+  single keys in `gnome_gsettings_settings` instead.
+
+## Neovim and Dev Containers
+- `dotfiles/desktop/.config/nvim/` is the managed LazyVim configuration. `init.lua` loads
+  `config.lazy` and `config.devcontainer`; LazyVim itself loads `config.options`, `config.keymaps`
+  and `config.autocmds` after its defaults, so never require them from `init.lua`.
+- `lua/devcontainer/` is repository-owned glue over the official Dev Container CLI: it never
+  parses `devcontainer.json`, discovers the project root by walking up, detects `podman` before
+  `docker`, and passes `--docker-path` explicitly. Overrides are `vim.g.devcontainer_cli` and
+  `vim.g.devcontainer_engine`.
+- Default workflow: Neovim stays on the host; `:DCUp`, `:DCExec`, `:DCShell` run the project
+  toolchain in the container. Resident workflow (opt-in, needs `devcontainer-gen --nvim`):
+  `:DCNvim` runs Neovim inside the container and mounts `~/.config/nvim` read-only plus the
+  `*-container` data/state/cache trees.
+- Do not add a third-party devcontainer plugin dependency: `esensar/nvim-dev-container` and
+  `amitds1997/remote-nvim.nvim` are archived, and `erichlf/devcontainer-cli.nvim` hardcodes
+  `docker ps`/`docker kill` for its teardown, which breaks Podman-only hosts.
+- Validation: `ansible-playbook ansible/site.yml --limit ikaros --tags nvim --check --diff`,
+  then `nvim --headless "+Lazy! sync" +qa` and `nvim --headless "+checkhealth" +qa` on a host
+  with the configuration deployed.
+- `lazy-lock.json` is generated by the first plugin sync and is not managed; the dotfile copy
+  never deletes it. See `docs/neovim-devcontainers.md`.
+
 ## Project Devcontainer Generator
 - `cmd/devcontainer/` generates standalone per-project language configurations;
   it does not replace existing deadalus ecaas/cdp provisioning or remove host tools.
@@ -640,6 +675,14 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
   require target-host validation; do not report generator tests as runtime evidence.
 
 - `devcontainer_generator` builds the CLI natively on Fedora graphical desktops
-  and development workstations and installs it in `~/.local/bin/devcontainer`.
+  and development workstations and installs it in `~/.local/bin/devcontainer-gen`.
+  The name is not `devcontainer`: that belongs to the official Dev Container CLI, and
+  `~/.local/bin` precedes `/usr/local/bin` in `PATH`. The role also installs
+  `@devcontainers/cli` (pinned in `devcontainer_generator_cli_npm_version`), removes a stale
+  `~/.local/bin/devcontainer` generator binary, and deploys the `~/.local/bin/dc` wrapper that
+  injects `--docker-path` for `up`, `build`, `exec` and `set-up`.
   Validate with `ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator --check --diff`;
   check mode skips compilation and binary installation explicitly.
+- `--nvim` is opt-in and only adds what the resident workflow needs: `neovim fd-find gcc make
+  unzip lazygit nodejs npm tmux` plus the `nvimTrees` mounts and `DEVCONTAINER=1`. Absent host trees
+  are reported, never created, so generation cannot leave root-owned directories in the home.

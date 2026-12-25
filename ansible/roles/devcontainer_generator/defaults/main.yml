@@ -1,4 +1,15 @@
 ---
-devcontainer_generator_go_binary: /usr/bin/go
-devcontainer_generator_install_go: true
+# On Silverblue the Go compiler and the Dev Container CLI live in the
+# development box, which platform_atomic exports to ~/.local/bin.
+devcontainer_generator_atomic: "{{ atomic_mode | default(false) | bool }}"
+devcontainer_generator_go_binary: >-
+  {{ user_home ~ '/.local/bin/go' if devcontainer_generator_atomic else '/usr/bin/go' }}
+devcontainer_generator_install_go: "{{ not devcontainer_generator_atomic }}"
 devcontainer_generator_build_dir: "{{ user_home }}/.cache/infra/devcontainer-generator"
+# The generator installs as devcontainer-gen because the official Dev Container
+# CLI keeps the `devcontainer` name in PATH for VS Code, Neovim and the
+# documented workflows.
+devcontainer_generator_install_name: devcontainer-gen
+# The CLI has no configuration file and no environment variable for the
+# container engine, so `dc` always passes --docker-path.
+devcontainer_generator_cli_wrapper_path: "{{ user_home }}/.local/bin/dc"

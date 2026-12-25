@@ -1,0 +1,10 @@
+---
+# On Silverblue VS Code and Thunderbird are Flatpaks: platform_atomic installs a
+# `code` command, and both applications keep their data under ~/.var/app.
+profile_desktop_gnome_atomic: "{{ atomic_mode | default(false) | bool }}"
+profile_desktop_gnome_code: >-
+  {{ user_home ~ '/.local/bin/code' if profile_desktop_gnome_atomic else 'code' }}
+profile_desktop_gnome_code_user_dir: >-
+  {{ user_home ~ ('/.var/app/com.visualstudio.code/config' if profile_desktop_gnome_atomic else '/.config') }}/Code/User
+profile_desktop_gnome_thunderbird_home: >-
+  {{ user_home ~ ('/.var/app/org.mozilla.thunderbird' if profile_desktop_gnome_atomic else '') }}

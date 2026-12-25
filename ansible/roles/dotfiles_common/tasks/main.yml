@@ -4,6 +4,8 @@
   ansible.builtin.package:
     name: bat
     state: present
+  # platform_atomic already provides bat, fzf, Vim and Git on Silverblue.
+  when: not (atomic_mode | default(false) | bool)
 
 - name: Ensure XDG user directories exist
   tags: [dotfiles, dotfiles:common]
@@ -128,6 +130,7 @@
   when:
     - vim_plugins_enabled | default(false)
     - (vim_plugin_distro_packages | default([])) | length > 0
+    - not (atomic_mode | default(false) | bool)
 
 - name: Ensure git package is installed for source Vim plugins
   tags: [packages, vim, fzf]
@@ -135,6 +138,7 @@
     name: git
     state: present
   when:
+    - not (atomic_mode | default(false) | bool)
     - vim_plugins_enabled | default(false)
     - (vim_plugin_source_plugins | default([])) | length > 0
 
@@ -201,6 +205,5 @@
   ansible.builtin.command:
     cmd: "{{ 'batcat' if ansible_facts.os_family == 'Debian' else 'bat' }} cache --build"
   become_user: "{{ effective_username }}"
-  environment:
-    HOME: "{{ effective_user_home }}"
+  environment: "{{ {'HOME': effective_user_home} | combine(platform_atomic_user_environment | default({})) }}"
   changed_when: false

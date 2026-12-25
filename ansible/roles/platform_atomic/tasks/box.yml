@@ -1,0 +1,163 @@
+---
+- name: Keep the user services running without a login session
+  ansible.builtin.command:
+    argv: [loginctl, enable-linger, "{{ platform_atomic_user }}"]
+    creates: "/var/lib/systemd/linger/{{ platform_atomic_user }}"
+
+- name: Manage the development box
+  become: true
+  become_user: "{{ platform_atomic_user }}"
+  environment: "{{ platform_atomic_user_environment }}"
+  when: not ansible_check_mode
+  vars:
+    platform_atomic_box_enter: [distrobox, enter, --no-tty, --name, "{{ platform_atomic_box_name }}", --]
+  block:
+    - name: Enable the rootless Podman socket
+      ansible.builtin.systemd:
+        name: podman.socket
+        scope: user
+        enabled: true
+        state: started
+
+    - name: Look for the development box
+      ansible.builtin.command:
+        argv: [podman, container, exists, "{{ platform_atomic_box_name }}"]
+      register: platform_atomic_box_exists
+      changed_when: false
+      failed_when: platform_atomic_box_exists.rc not in [0, 1]
+
+    # label=disable lets the box use the home directory and the Podman socket
+    # on an enforcing host without relabelling personal files.
+    - name: Create the development box
+      ansible.builtin.command:
+        argv:
+          - distrobox
+          - create
+          - --yes
+          - --name
+          - "{{ platform_atomic_box_name }}"
+          - --image
+          - "{{ platform_atomic_box_image }}"
+          - --additional-flags
+          - >-
+            --security-opt label=disable
+            --volume {{ platform_atomic_user_environment.XDG_RUNTIME_DIR }}/podman/podman.sock:{{
+            platform_atomic_user_environment.XDG_RUNTIME_DIR }}/podman/podman.sock
+            --env CONTAINER_HOST=unix://{{ platform_atomic_user_environment.XDG_RUNTIME_DIR }}/podman/podman.sock
+        chdir: "{{ platform_atomic_home }}"
+      changed_when: true
+      when: platform_atomic_box_exists.rc == 1
+
+    # The first entry also initializes the box, which can take a few minutes.
+    - name: List the packages missing from the box
+      ansible.builtin.command:
+        argv: >-
+          {{ platform_atomic_box_enter
+            + ['sh', '-c', platform_atomic_box_missing_script, 'sh'] + platform_atomic_box_packages }}
+        chdir: "{{ platform_atomic_home }}"
+      vars:
+        platform_atomic_box_missing_script: >-
+          for package; do rpm -q --whatprovides "$package" >/dev/null 2>&1 || echo "missing:$package"; done
+      register: platform_atomic_box_missing
+      changed_when: false
+
+    - name: Install the missing packages in the box
+      ansible.builtin.command:
+        argv: >-
+          {{ platform_atomic_box_enter + ['sudo', 'dnf', '-y', 'install']
+             + (platform_atomic_box_missing.stdout_lines | select('match', 'missing:')
+                | map('regex_replace', '^missing:', '') | list) }}
+        chdir: "{{ platform_atomic_home }}"
+      changed_when: true
+      when: platform_atomic_box_missing.stdout is search('missing:')
+
+    - name: Build the tools that Fedora does not package
+      ansible.builtin.command:
+        argv: >-
+          {{ platform_atomic_box_enter
+            + ['sh', '-c', platform_atomic_go_script, 'sh', item.name, item.module, item.version] }}
+        chdir: "{{ platform_atomic_home }}"
+      vars:
+        platform_atomic_go_script: >-
+          go version -m "/usr/local/bin/$1" 2>/dev/null | grep -qF "$3" ||
+          { sudo env GOBIN=/usr/local/bin GOCACHE=/var/cache/go-build GOPATH=/var/cache/go
+          go install "$2@$3" && echo "installed:$1"; }
+      loop: "{{ platform_atomic_box_go_tools }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.version }}"
+      register: platform_atomic_go_tools
+      changed_when: platform_atomic_go_tools.stdout is search('installed:')
+
+    - name: Install the Dev Container CLI and the coding agents
+      ansible.builtin.command:
+        argv: "{{ platform_atomic_box_enter + ['sh', '-c', platform_atomic_npm_script, 'sh', item] }}"
+        chdir: "{{ platform_atomic_home }}"
+      vars:
+        platform_atomic_npm_script: >-
+          npm ls --global --depth=0 "$1" >/dev/null 2>&1 ||
+          { sudo npm install --global --prefix /usr/local --no-audit --no-fund "$1" && echo "installed:$1"; }
+      loop: "{{ platform_atomic_box_npm_packages }}"
+      register: platform_atomic_npm
+      retries: "{{ ai_agents_npm_install_retries }}"
+      delay: "{{ ai_agents_npm_install_retry_delay }}"
+      until: platform_atomic_npm is succeeded
+      changed_when: platform_atomic_npm.stdout is search('installed:')
+
+    # A restored home can still hold the generator under the official CLI name.
+    - name: Look for the old generator under the Dev Container CLI name
+      ansible.builtin.command:
+        argv: [grep, -qs, distrobox_binary, "{{ platform_atomic_bin_dir }}/devcontainer"]
+      register: platform_atomic_old_generator
+      changed_when: false
+      failed_when: false
+
+    - name: Remove the old generator
+      ansible.builtin.file:
+        path: "{{ platform_atomic_bin_dir }}/devcontainer"
+        state: absent
+      when: platform_atomic_old_generator.rc != 0
+
+    - name: Export the commands to the host
+      ansible.builtin.command:
+        argv: >-
+          {{ platform_atomic_box_enter
+             + ['distrobox-export', '--bin', item, '--export-path', platform_atomic_bin_dir] }}
+        chdir: "{{ platform_atomic_home }}"
+        creates: "{{ platform_atomic_bin_dir }}/{{ item | basename }}"
+      loop: >-
+        {{ platform_atomic_exported_commands
+           + (ai_agents.values() | selectattr('npm_package', 'defined') | selectattr('install_enabled')
+              | map(attribute='npm_package') | map('extract', platform_atomic_npm_commands)
+              | map('regex_replace', '^', '/usr/local/bin/') | list) }}
+
+    - name: Export Emacs to the application menu
+      ansible.builtin.command:
+        argv: "{{ platform_atomic_box_enter + ['distrobox-export', '--app', 'emacs'] }}"
+        chdir: "{{ platform_atomic_home }}"
+        creates: "{{ platform_atomic_home }}/.local/share/applications/{{ platform_atomic_box_name }}-emacs.desktop"
+
+    - name: Copy the commands used by the interactive shell to the host
+      ansible.builtin.command:
+        argv: >-
+          {{ platform_atomic_box_enter
+            + ['sh', '-c', platform_atomic_copy_script, 'sh', item, platform_atomic_bin_dir] }}
+        chdir: "{{ platform_atomic_home }}"
+      vars:
+        platform_atomic_copy_script: >-
+          cmp -s "/usr/bin/$1" "$2/$1" || { install -m 0755 "/usr/bin/$1" "$2/$1" && echo "copied:$1"; }
+      loop: "{{ platform_atomic_copied_commands }}"
+      register: platform_atomic_copied
+      changed_when: platform_atomic_copied.stdout is search('copied:')
+
+    - name: Copy the Liberation fonts to the host
+      ansible.builtin.command:
+        argv: >-
+          {{ platform_atomic_box_enter
+            + ['sh', '-c', platform_atomic_liberation_script, 'sh', platform_atomic_home] }}
+        chdir: "{{ platform_atomic_home }}"
+        creates: "{{ platform_atomic_home }}/.local/share/fonts/liberation"
+      vars:
+        platform_atomic_liberation_script: >-
+          mkdir -p "$1/.local/share/fonts/liberation" &&
+          find /usr/share/fonts -path '*liberation*' -name '*.ttf'
+          -exec cp -t "$1/.local/share/fonts/liberation" {} +

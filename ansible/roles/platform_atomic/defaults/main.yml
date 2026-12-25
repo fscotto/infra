@@ -1,0 +1,175 @@
+---
+# Opt-in package layer for Fedora Silverblue desktops. It replaces
+# packages_fedora when a host sets `atomic_mode: true`; see docs/atomic-mode.md.
+# tests/test_atomic_coverage.py keeps these lists aligned with the packages the
+# Fedora Workstation path declares.
+platform_atomic_user: "{{ effective_username }}"
+platform_atomic_home: "{{ effective_user_home }}"
+platform_atomic_group: "{{ effective_user_group }}"
+platform_atomic_bin_dir: "{{ platform_atomic_home }}/.local/bin"
+
+# -------------------------------------------------------------- rpm-ostree ---
+# Only what the host itself must run. Everything else goes to Flatpak or to the
+# development box, so image upgrades stay fast and conflict-free.
+platform_atomic_layered_packages:
+  - distrobox
+  - git
+  - libvirt
+  - podman-compose
+  - qemu
+  - qemu-img
+  - qemu-tools
+  - terminus-fonts
+  - tmux
+  - virt-install
+
+# ----------------------------------------------------------------- Flatpak ---
+# Replacements for RPM applications; the Flatpaks already declared for Fedora
+# Workstation (fedora_flatpak_packages) are installed as well.
+platform_atomic_flatpak_apps:
+  - com.github.jeromerobert.pdfarranger
+  - com.nextcloud.desktopclient.nextcloud
+  - com.visualstudio.code
+  - io.mpv.Mpv
+  - org.gnome.meld
+  - org.gnome.seahorse.Application
+  - org.mozilla.thunderbird
+  - org.raspberrypi.rpi-imager
+  - org.remmina.Remmina
+  - org.virt_manager.virt-manager
+
+# Host commands that open a Flatpak, for the shell and for `git mergetool`.
+platform_atomic_flatpak_commands:
+  - name: code
+    app: com.visualstudio.code
+  - name: meld
+    app: org.gnome.meld
+  - name: mpv
+    app: io.mpv.Mpv
+
+# Host programs that the sandboxed VS Code runs through flatpak-spawn. The
+# directory comes first in its PATH, so `dev.containers.dockerPath: podman`
+# keeps working unchanged.
+platform_atomic_vscode_host_bin_dir: "{{ platform_atomic_home }}/.local/share/vscode-host-bin"
+platform_atomic_vscode_host_commands: [podman, podman-compose]
+
+# --------------------------------------------------------- development box ---
+platform_atomic_box_name: dev
+# Follows the host release: fzf and zoxide are copied from the box to the host.
+platform_atomic_box_image: >-
+  registry.fedoraproject.org/fedora:{{ ansible_facts['distribution_major_version'] }}
+platform_atomic_box_packages:
+  - arm-image-installer
+  - bat
+  - bridge-utils
+  - emacs-pgtk
+  - entr
+  - fastfetch
+  - fd-find
+  - fontconfig-devel
+  - freetype-devel
+  - fzf
+  - gcc
+  - gcc-c++
+  - gh
+  - git
+  - git-delta
+  - golang
+  - htop
+  - hunspell
+  - hunspell-it
+  - latexmk
+  - lazygit
+  - liberation-fonts
+  - make
+  - neovim
+  - nodejs-bash-language-server
+  - nodejs22
+  - pandoc
+  - playerctl
+  - plocate
+  # Remote client only: CONTAINER_HOST points it at the host engine.
+  - podman
+  - rclone
+  - ripgrep
+  - ruff
+  - rustup
+  - syncthing
+  - texlive-collection-latexrecommended
+  - texlive-latex
+  - texlive-luatex
+  - texlive-ulem
+  # Provides the tldr command; tealdeer is not packaged in Fedora.
+  - tldr
+  - tmux
+  - ty
+  - uv
+  - vim
+  - vim-fugitive
+  - wget
+  - wl-clipboard
+  - yt-dlp
+  - zoxide
+
+# Tools that Fedora does not package, built inside the box.
+platform_atomic_box_go_tools:
+  - name: croc
+    module: github.com/schollz/croc/v10
+    version: v10.7.0
+  - name: shfmt
+    module: mvdan.cc/sh/v3/cmd/shfmt
+    version: v3.15.0
+
+platform_atomic_box_npm_packages: >-
+  {{
+    [devcontainer_generator_cli_npm_package ~ '@' ~ devcontainer_generator_cli_npm_version]
+    + (ai_agents.values() | selectattr('npm_package', 'defined')
+       | selectattr('install_enabled') | map(attribute='npm_package') | list)
+  }}
+platform_atomic_npm_commands:
+  "@anthropic-ai/claude-code": claude
+  "@google/gemini-cli": gemini
+  "@openai/codex": codex
+  cline: cline
+  opencode-ai: opencode
+
+# Commands exported to ~/.local/bin. Never add podman, podman-compose or
+# distrobox: the exported wrapper calls podman, so it would call itself forever.
+platform_atomic_exported_commands:
+  - /usr/bin/bat
+  - /usr/bin/delta
+  - /usr/bin/emacs
+  - /usr/bin/emacsclient
+  - /usr/bin/entr
+  - /usr/bin/fastfetch
+  - /usr/bin/fd
+  - /usr/bin/gh
+  - /usr/bin/go
+  - /usr/bin/gofmt
+  - /usr/bin/htop
+  - /usr/bin/latexmk
+  - /usr/bin/lazygit
+  - /usr/bin/lualatex
+  - /usr/bin/node
+  - /usr/bin/npm
+  - /usr/bin/nvim
+  - /usr/bin/pandoc
+  - /usr/bin/pdflatex
+  - /usr/bin/playerctl
+  - /usr/bin/rclone
+  - /usr/bin/rg
+  - /usr/bin/ruff
+  - /usr/bin/syncthing
+  - /usr/bin/tldr
+  - /usr/bin/ty
+  - /usr/bin/uv
+  - /usr/bin/vim
+  - /usr/bin/wget
+  - /usr/bin/yt-dlp
+  - /usr/local/bin/croc
+  - /usr/local/bin/devcontainer
+  - /usr/local/bin/shfmt
+
+# The interactive shell runs these at startup and on every prompt, where
+# entering the box would be too slow, so the binaries are copied to the host.
+platform_atomic_copied_commands: [fzf, zoxide]

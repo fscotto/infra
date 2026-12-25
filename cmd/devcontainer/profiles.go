@@ -19,6 +19,12 @@ const (
 	shfmtArm64SHA = "80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a"
 )
 
+// nvimPackages backs the opt-in Neovim/LazyVim setup for the resident model,
+// where Neovim runs inside the container. LazyVim needs ripgrep (already in
+// basePackages), fd and a C compiler for parser builds; Mason needs git and
+// unzip; lazygit backs the Git UI and Node serves npm-based language servers.
+const nvimPackages = "neovim fd-find gcc make unzip lazygit nodejs npm tmux"
+
 var profiles = map[string]profile{
 	"c-cpp":  {Image: fedoraImage, Packages: "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope", Extensions: []string{"ms-vscode.cpptools", "ms-vscode.cmake-tools"}},
 	"go":     {Image: fedoraImage, Packages: "golang", Extensions: []string{"golang.go"}},

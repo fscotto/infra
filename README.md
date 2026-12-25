@@ -574,6 +574,27 @@ Emacs is enabled on Fedora/GNOME and workstation profiles. `dotfiles_common` dep
 ansible-playbook ansible/site.yml --limit <host> --tags emacs -e emacs_enabled=true
 ```
 
+## Fedora Silverblue mode
+
+A desktop reinstalled with Fedora Silverblue can keep using this playbook: set
+`atomic_mode: true` in its `host_vars`. Packages then come from a few rpm-ostree
+layers, Flathub and a distrobox development box instead of dnf. It is off on
+every host by default. See [docs/atomic-mode.md](docs/atomic-mode.md).
+
+## Neovim and devcontainers
+
+Fedora/GNOME desktops also receive a LazyVim configuration in `~/.config/nvim`
+with first-class dev container support through the official Dev Container CLI.
+The default workflow keeps Neovim on the host and runs builds, tests and shells
+inside the project container (`:DCUp`, `:DCExec`, `:DCShell`); the opt-in
+resident workflow runs Neovim itself inside a container generated with
+`devcontainer-gen --nvim`. Emacs stays the authoring editor. See
+[docs/neovim-devcontainers.md](docs/neovim-devcontainers.md):
+
+```bash
+ansible-playbook ansible/site.yml --limit ikaros --tags nvim --check --diff
+```
+
 ## AI coding agents
 
 The shared npm-managed agents are OpenCode, Claude Code, Codex, Gemini CLI, and
@@ -870,6 +891,7 @@ ansible-playbook ansible/site.yml --list-tags
 | `gnome` | Fedora/GNOME desktop configuration. |
 | `immich` | Atlas Immich account and Quadlets. |
 | `npm` | Global npm packages. |
+| `nvim` | Neovim/LazyVim configuration and runtime directories. |
 | `packages` | Package installation and updates. |
 | `podman` | Podman Compose and rootless Quadlet integration. |
 | `services` | runit and systemd services. |
@@ -900,12 +922,16 @@ The legacy `void` and `desktop` groups remain compatibility parents, so hosts in
 ## Project devcontainer generator
 
 Generate a reusable language environment for an existing project with
-`devcontainer ~/src/project --language python --agents codex,cline`.
+`devcontainer-gen ~/src/project --language python --agents codex,cline`.
 Git and selected coding-agent configuration are shared from the development host.
 See [profiles, host requirements and validation](docs/project-devcontainers.md).
 The ecaas and cdp devcontainers on deadalus keep their Debian images; the
 designed Fedora base migration is recorded in
 [docs/ecaas-cdp-fedora-migration.md](docs/ecaas-cdp-fedora-migration.md).
 
-Deploy `~/.local/bin/devcontainer` on a Fedora desktop/workstation with
+Deploy the generator as `~/.local/bin/devcontainer-gen`, together with the
+official Dev Container CLI and the `~/.local/bin/dc` wrapper, on a Fedora
+desktop/workstation with
 `ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator -K`.
+The generator deliberately does not use the `devcontainer` name: that belongs to
+the official CLI, and `~/.local/bin` precedes `/usr/local/bin` in `PATH`.

@@ -1,0 +1,78 @@
+---
+- name: Ensure the Flathub remote exists
+  community.general.flatpak_remote:
+    name: "{{ fedora_flatpak_remote_name }}"
+    state: present
+    flatpakrepo_url: "{{ fedora_flatpak_remote_url }}"
+    method: system
+
+- name: Check whether the image ships Firefox
+  ansible.builtin.stat:
+    path: /usr/bin/firefox
+  register: platform_atomic_image_firefox
+
+- name: Install the Flatpak applications
+  community.general.flatpak:
+    name: >-
+      {{ (platform_atomic_flatpak_apps + (fedora_flatpak_packages | default([]))
+          + (host_flatpak_packages | default([]))
+          + ([] if platform_atomic_image_firefox.stat.exists else ['org.mozilla.firefox'])) | unique }}
+    state: present
+    remote: "{{ fedora_flatpak_remote_name }}"
+    method: system
+
+- name: Ensure the user command and override directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ platform_atomic_user }}"
+    group: "{{ platform_atomic_group }}"
+    mode: "0755"
+  loop:
+    - "{{ platform_atomic_home }}/.local"
+    - "{{ platform_atomic_bin_dir }}"
+    - "{{ platform_atomic_home }}/.local/share"
+    - "{{ platform_atomic_home }}/.local/share/flatpak"
+    - "{{ platform_atomic_home }}/.local/share/flatpak/overrides"
+    - "{{ platform_atomic_vscode_host_bin_dir }}"
+
+# /tmp is not part of the applications' filesystem access, and `git difftool`
+# and `git mergetool` hand over files from there.
+- name: Install the commands that open a Flatpak application
+  ansible.builtin.copy:
+    content: |
+      #!/bin/sh
+      # Managed by Ansible.
+      exec flatpak run --filesystem=/tmp {{ item.app }} "$@"
+    dest: "{{ platform_atomic_bin_dir }}/{{ item.name }}"
+    owner: "{{ platform_atomic_user }}"
+    group: "{{ platform_atomic_group }}"
+    mode: "0755"
+  loop: "{{ platform_atomic_flatpak_commands }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Install the host commands available to VS Code
+  ansible.builtin.copy:
+    content: |
+      #!/bin/sh
+      # Managed by Ansible.
+      exec flatpak-spawn --host {{ item }} "$@"
+    dest: "{{ platform_atomic_vscode_host_bin_dir }}/{{ item }}"
+    owner: "{{ platform_atomic_user }}"
+    group: "{{ platform_atomic_group }}"
+    mode: "0755"
+  loop: "{{ platform_atomic_vscode_host_commands }}"
+
+- name: Let VS Code reach the host container engine
+  ansible.builtin.copy:
+    content: |
+      [Context]
+      filesystems=/tmp;
+
+      [Environment]
+      PATH={{ platform_atomic_vscode_host_bin_dir }}:/app/bin:/usr/bin
+    dest: "{{ platform_atomic_home }}/.local/share/flatpak/overrides/com.visualstudio.code"
+    owner: "{{ platform_atomic_user }}"
+    group: "{{ platform_atomic_group }}"
+    mode: "0644"

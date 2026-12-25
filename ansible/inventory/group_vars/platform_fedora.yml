@@ -1,4 +1,9 @@
 ---
+# Official Dev Container CLI driven by VS Code, Neovim and the `dc` wrapper;
+# shared by devcontainer_generator and platform_atomic.
+devcontainer_generator_cli_npm_package: "@devcontainers/cli"
+devcontainer_generator_cli_npm_version: "0.92.0"
+
 platform_profile: fedora
 platform_family: redhat
 platform_package_manager: dnf

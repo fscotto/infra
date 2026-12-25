@@ -1,4 +1,15 @@
 ---
+# On Silverblue the package layer comes first: the shared roles below need Git
+# and the exported commands. Newly layered packages stop the host here until it
+# has been rebooted.
+- name: Prepare Fedora Silverblue hosts
+  hosts: platform_fedora
+  become: true
+
+  roles:
+    - role: platform_atomic
+      when: atomic_mode | default(false) | bool
+
 - name: Configure common user environment
   hosts: all
   become: true
@@ -75,7 +86,10 @@
   become: true
 
   roles:
-    - packages_fedora
+    # dnf cannot write to the read-only Silverblue image: platform_atomic
+    # already delivered the same packages there.
+    - role: packages_fedora
+      when: not (atomic_mode | default(false) | bool)
     - services_systemd
 
 - name: Configure Rocky Linux platform
@@ -160,4 +174,5 @@
 
   roles:
     - role: devcontainer_generator
-      when: "'graphical_desktop' in group_names or 'workstation_dev_fedora' in group_names"
+      when:
+        - "'graphical_desktop' in group_names or 'workstation_dev_fedora' in group_names"

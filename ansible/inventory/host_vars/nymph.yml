@@ -15,3 +15,10 @@ gemini_cli_uninstall_enabled: true
 # settings unmanaged for now.
 host_packages: []
 host_enabled_services: []
+
+# Fedora 45 retired croc and tealdeer, and one missing name fails the whole
+# package transaction. Hosts upgraded from Fedora 44 still have the old builds
+# installed, so the shared lists only fail on a fresh Fedora 45 such as nymph.
+fedora_excluded_packages:
+  - croc
+  - tealdeer

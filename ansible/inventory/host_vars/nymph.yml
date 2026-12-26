@@ -16,7 +16,9 @@ gemini_cli_uninstall_enabled: true
 host_packages: []
 host_enabled_services: []
 
-# dnf finds no croc package in the repositories enabled on nymph, and one missing
-# name fails the whole package transaction. Drop this once dnf can install it here.
+# Fedora 45 retired croc and tealdeer, and one missing name fails the whole
+# package transaction. Hosts upgraded from Fedora 44 still have the old builds
+# installed, so the shared lists only fail on a fresh Fedora 45 such as nymph.
 fedora_excluded_packages:
   - croc
+  - tealdeer

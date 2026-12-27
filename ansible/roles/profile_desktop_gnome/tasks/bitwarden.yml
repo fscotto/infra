@@ -1,6 +1,6 @@
 ---
 # Bitwarden (Flatpak) as the SSH agent of the GNOME session. Both changes are
-# read when the user's systemd manager starts, so they apply from the next login.
+# read when the user's systemd manager starts, so they apply after a reboot.
 - name: Ensure the user systemd configuration directories exist
   ansible.builtin.file:
     path: "{{ user_home }}/{{ item }}"

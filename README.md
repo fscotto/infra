@@ -749,15 +749,16 @@ per machine:
 1. In Bitwarden, open Settings and turn on "Enable SSH agent" and "Start
    automatically on login".
 2. Import the SSH private keys into the vault as "SSH key" items.
-3. Log out and back in, then check the keys with `ssh-add -l`.
+3. Reboot, then check the keys with `ssh-add -l`. A quick logout and login is not
+   enough: the user's systemd manager can survive it and keep the old
+   `SSH_AUTH_SOCK`.
 
 Do not add an autostart entry for Bitwarden to the playbook: at every start the
 app recreates or removes its own according to that setting. While Bitwarden is
 closed, SSH falls back to the key files in `~/.ssh`.
 
 To go back to the GNOME agent, set `bitwarden_ssh_agent_enabled: false`, delete the
-`environment.d` file, run `systemctl --user unmask gcr-ssh-agent.socket` and log in
-again.
+`environment.d` file, run `systemctl --user unmask gcr-ssh-agent.socket` and reboot.
 
 ### Thunderbird iCloud profile on Fedora
 

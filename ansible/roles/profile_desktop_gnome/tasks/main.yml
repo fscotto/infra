@@ -285,6 +285,11 @@
     label: "{{ item }}"
   when: workstation_firewall_backend | default('firewalld') == 'firewalld'
 
+- name: Configure Bitwarden as the SSH agent
+  tags: [gnome, bitwarden]
+  ansible.builtin.import_tasks: bitwarden.yml
+  when: bitwarden_ssh_agent_enabled | default(false) | bool
+
 - name: Configure Thunderbird for iCloud
   tags: [dotfiles, dotfiles:desktop, gnome, thunderbird]
   ansible.builtin.import_tasks: thunderbird.yml

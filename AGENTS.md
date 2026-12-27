@@ -63,6 +63,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
   - AI desktop apps lifecycle: `ansible-playbook ansible/site.yml --limit ikaros --tags chatgpt,opencode_desktop,cline_desktop --check --diff`
   - Mail bootstrap: `sh -n scripts/bootstrap_mail.sh` and `shellcheck scripts/bootstrap_mail.sh`
   - Thunderbird iCloud profile: `ansible-playbook ansible/site.yml --limit ikaros --tags thunderbird --check --diff`
+  - Bitwarden Flatpak and SSH agent: `ansible-playbook ansible/site.yml --limit ikaros --tags packages,bitwarden --check --diff`
   - Ptyxis terminal command (falls back to the login shell when tmux is absent): `ansible-playbook ansible/site.yml --limit ikaros --tags ptyxis --check --diff`
   - Server NPM Quadlet: `systemctl status prometheus-npm.service`; the Compose fallback is retired.
   - Explicit Prometheus legacy cleanup (destructive only without check mode):
@@ -119,7 +120,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 - Emacs has one authoring-oriented `.emacs.d`, deployed by `dotfiles_common` when `emacs_enabled` is true. Fedora/GNOME desktops and workstation profiles enable it; keep platform dependencies in package group vars rather than branching in Emacs Lisp.
 - NTFS filesystem support is provided by `ntfs-3g` in `ansible/inventory/group_vars/void.yml`.
 - Void user services are managed by `turnstile` and live under `dotfiles/desktop/.config/service/`.
-- `ssh-agent` keeps the stable socket `~/.local/state/ssh-agent/socket`.
+- On Void, `ssh-agent` keeps the stable socket `~/.local/state/ssh-agent/socket`. On Fedora/GNOME the agent is the Bitwarden Flatpak (`bitwarden_ssh_agent_enabled`, tag `bitwarden`): `SSH_AUTH_SOCK` comes from `~/.config/environment.d/` and `gcr-ssh-agent.socket` is masked. Enabling the agent and autostart stays in the Bitwarden settings.
 - Critical session entrypoints:
   - `dotfiles/desktop/.config/sway/config` plus `host.conf` and `session-env` deployed via `host_sway_dotfiles` (sway / Wayland)
   - `dotfiles/desktop/.config/niri/config.kdl` and `session-env` deployed via `desktop_niri_dotfiles` (Niri / Wayland)

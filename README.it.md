@@ -756,6 +756,7 @@ Allo stato attuale `ansible/site.yml` espone questi tag:
 | `ai_agents` | installazione agenti AI condivisi e distribuzione del contesto condiviso (bootstrap, regole, memoria ChatGPT) | Fedora, WSL |
 | `atlas` | account, storage, condivisioni e container Atlas | NAS Atlas |
 | `backend_phase1` | Quadlet rootless Navidrome e Syncthing | NAS Atlas |
+| `bitwarden` | Bitwarden Flatpak come agente SSH | Fedora/GNOME desktop |
 | `containers` | Quadlet rootful Atlas | NAS Atlas |
 | `dotfiles` | distribuzione/configurazione dotfiles | tutti i profili |
 | `dotfiles:common` | dotfiles comuni condivisi | common, workstation, server |

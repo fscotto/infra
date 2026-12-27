@@ -731,6 +731,34 @@ after the kernel is installed; with GNOME Software updates it runs at the next b
 through `akmods.service`, so that boot takes longer. Build logs are in
 `/var/cache/akmods/`.
 
+### Bitwarden as SSH agent on Fedora
+
+`ikaros` and `nymph` install the Bitwarden Flatpak and use it as the SSH agent.
+`profile_desktop_gnome` sets `SSH_AUTH_SOCK` in
+`~/.config/environment.d/60-bitwarden-ssh-agent.conf` and masks GNOME's own
+`gcr-ssh-agent.socket`, which would otherwise replace that value.
+
+```bash
+ansible-playbook ansible/site.yml --limit ikaros --tags packages,bitwarden --check --diff
+ansible-playbook ansible/site.yml --limit ikaros --tags packages,bitwarden -K
+```
+
+Bitwarden keeps its settings in its own data file, so these steps are manual, once
+per machine:
+
+1. In Bitwarden, open Settings and turn on "Enable SSH agent" and "Start
+   automatically on login".
+2. Import the SSH private keys into the vault as "SSH key" items.
+3. Log out and back in, then check the keys with `ssh-add -l`.
+
+Do not add an autostart entry for Bitwarden to the playbook: at every start the
+app recreates or removes its own according to that setting. While Bitwarden is
+closed, SSH falls back to the key files in `~/.ssh`.
+
+To go back to the GNOME agent, set `bitwarden_ssh_agent_enabled: false`, delete the
+`environment.d` file, run `systemctl --user unmask gcr-ssh-agent.socket` and log in
+again.
+
 ### Thunderbird iCloud profile on Fedora
 
 `profile_desktop_gnome` seeds a Thunderbird profile for `ikaros` and `nymph` so the
@@ -884,6 +912,7 @@ ansible-playbook ansible/site.yml --list-tags
 | `ai_agents` | AI coding-agent install, configuration deployment, and managed-binary removal. |
 | `atlas` | Atlas NAS account, storage, sharing, and container configuration. |
 | `backend_phase1` | Rootless Atlas Navidrome and Syncthing Quadlets. |
+| `bitwarden` | Bitwarden Flatpak as the SSH agent on Fedora/GNOME. |
 | `containers` | Rootful Atlas Quadlets. |
 | `dotfiles` | User configuration across all profiles. |
 | `dotfiles:common` | Shared dotfiles. |

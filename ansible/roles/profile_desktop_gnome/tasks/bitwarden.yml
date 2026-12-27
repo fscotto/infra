@@ -1,0 +1,37 @@
+---
+# Bitwarden (Flatpak) as the SSH agent of the GNOME session. Both changes are
+# read when the user's systemd manager starts, so they apply from the next login.
+- name: Ensure the user systemd configuration directories exist
+  ansible.builtin.file:
+    path: "{{ user_home }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  become: true
+  become_user: "{{ username }}"
+  loop:
+    - .config/environment.d
+    - .config/systemd
+    - .config/systemd/user
+
+- name: Point SSH_AUTH_SOCK at the Bitwarden agent
+  ansible.builtin.copy:
+    dest: "{{ user_home }}/.config/environment.d/60-bitwarden-ssh-agent.conf"
+    content: |
+      # Managed by Ansible
+      SSH_AUTH_SOCK={{ bitwarden_ssh_agent_socket }}
+    mode: "0644"
+  become: true
+  become_user: "{{ username }}"
+
+# When it starts, gcr-ssh-agent.socket replaces SSH_AUTH_SOCK in the user manager
+# with its own path. This link is what `systemctl --user mask` creates, but it
+# does not need a running session.
+- name: Mask the GNOME SSH agent socket
+  ansible.builtin.file:
+    src: /dev/null
+    dest: "{{ user_home }}/.config/systemd/user/gcr-ssh-agent.socket"
+    state: link
+    # Never apply file attributes to /dev/null itself.
+    follow: false
+  become: true
+  become_user: "{{ username }}"

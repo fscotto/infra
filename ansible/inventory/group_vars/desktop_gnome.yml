@@ -97,8 +97,10 @@ fedora_nerd_fonts:
 
 fedora_flatpak_packages:
   - be.alexandervanhee.gradia
+  - com.mattjakeman.ExtensionManager
   - com.spotify.Client
   - io.podman_desktop.PodmanDesktop
+  - org.gnome.gitlab.somas.Apostrophe
   - org.onlyoffice.desktopeditors
   - org.telegram.desktop
 

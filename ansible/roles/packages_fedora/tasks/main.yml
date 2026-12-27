@@ -40,12 +40,22 @@
     state: present
   when: "'graphical_desktop' in group_names"
 
+# dnf downloads a package given as a URL on every run, even when it is already
+# installed, so look for the release package first.
+- name: Gather installed Fedora packages
+  tags: [packages, heic, nvidia]
+  ansible.builtin.package_facts:
+    manager: auto
+  when: "'graphical_desktop' in group_names"
+
 - name: Enable RPM Fusion Free for Fedora desktop codecs
   tags: [packages, heic, nvidia]
   ansible.builtin.dnf:
     name: "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
     state: present
-  when: "'graphical_desktop' in group_names"
+  when:
+    - "'graphical_desktop' in group_names"
+    - "'rpmfusion-free-release' not in ansible_facts['packages']"
 
 - name: Refresh dnf package metadata
   tags: [packages]

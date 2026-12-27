@@ -12,6 +12,7 @@
     name: "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
     state: present
   register: packages_fedora_nvidia_repo
+  when: "'rpmfusion-nonfree-release' not in ansible_facts['packages']"
 
 - name: Install the module build and signing tools
   ansible.builtin.dnf:

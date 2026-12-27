@@ -121,7 +121,7 @@ Il piano di implementazione, con prerequisiti espliciti, e in `AGENTS.md`.
 Target operativi:
 
 - `ikaros`: Fedora Workstation + GNOME, desktop personale stabile/floating.
-- `nymph`: Fedora Workstation + GNOME, laptop desktop con dotfiles desktop e impostazioni GNOME condivisi con `ikaros`.
+- `nymph`: Fedora Workstation + GNOME, laptop, clone di `ikaros` (stessi gruppi e stesse variabili).
 
 Il profilo Void desktop resta disponibile come modello riutilizzabile per host
 futuri e usa esclusivamente `desktop_environment: minimal`: Sway e il default,
@@ -556,7 +556,7 @@ Esempi correnti:
 
 ```text
 ikaros -> common + platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome + ikaros
-nymph  -> common + platform_fedora + graphical_desktop + desktop_gnome + nymph
+nymph  -> common + platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome + nymph
 deadalus -> common + platform_fedora + workstation_dev_fedora + workstation_dev_wsl + deadalus
 ```
 
@@ -698,7 +698,7 @@ Allo stato attuale questo comando:
 - per `platform_void` applica pacchetti Void e servizi runit
 - per `platform_void + graphical_desktop` applica bootstrap desktop condiviso, sessioni Sway/Niri e override specifici per host
 - per `platform_fedora` applica pacchetti Fedora e servizi systemd a `ikaros`, `nymph` e `deadalus`
-- per `platform_fedora & role_personal_workstation` applica il layer personale a `ikaros`
+- per `platform_fedora & role_personal_workstation` applica il layer personale a `ikaros` e `nymph`
 - per `platform_fedora & desktop_gnome` applica il profilo GNOME a `ikaros` e `nymph`
 - per `workstation_dev_wsl` applica i tweak WSL dopo il layer Fedora a `deadalus`, escludendo Flatpak e Snap
 - per `platform_rocky` applica pacchetti Rocky e servizi systemd ad `atlas` e `prometheus`; quindi applica il profilo NAS ad `atlas` e il profilo server a `prometheus`

@@ -10,7 +10,7 @@ cline_desktop_install_enabled: false
 cline_desktop_uninstall_enabled: true
 
 # Fedora Workstation/GNOME desktop applications. Keep this profile separate from
-# workstation_* so nymph can remain a desktop laptop rather than a dev workstation.
+# workstation_*, which belongs to the WSL development workstation.
 fedora_desktop_packages:
   # Fedora equivalents of the development/tooling packages previously pulled by
   # the Void desktop profile.

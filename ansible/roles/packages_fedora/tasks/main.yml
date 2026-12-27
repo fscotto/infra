@@ -26,14 +26,14 @@
     - fedora_manage_docker_repo | default(false)
 
 - name: Install distribution signing keys for Fedora desktop codecs
-  tags: [packages, heic]
+  tags: [packages, heic, nvidia]
   ansible.builtin.dnf:
     name: distribution-gpg-keys
     state: present
   when: "'graphical_desktop' in group_names"
 
 - name: Import RPM Fusion Free signing key for Fedora desktop codecs
-  tags: [packages, heic]
+  tags: [packages, heic, nvidia]
   ansible.builtin.rpm_key:
     key: /usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-free-fedora-2020
     fingerprint: E9A491A3DE247814E7E067EAE06F8ECDD651FF2E
@@ -41,7 +41,7 @@
   when: "'graphical_desktop' in group_names"
 
 - name: Enable RPM Fusion Free for Fedora desktop codecs
-  tags: [packages, heic]
+  tags: [packages, heic, nvidia]
   ansible.builtin.dnf:
     name: "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
     state: present
@@ -113,6 +113,11 @@
     name: "{{ fedora_removed_packages | default([]) }}"
     state: absent
   when: (fedora_removed_packages | default([])) | length > 0
+
+- name: Install the NVIDIA driver selected for the host
+  tags: [packages, nvidia]
+  ansible.builtin.import_tasks: nvidia.yml
+  when: (fedora_nvidia_packages | default([])) | length > 0
 
 - name: Configure the local Ollama service and models
   tags: [packages, ollama]

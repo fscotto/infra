@@ -13,7 +13,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 
 ## Topology
 - Current personal desktop: `ikaros = platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome`
-- Current laptop: `nymph = platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome`, a clone of `ikaros`. Shared values live in the `role_personal_workstation` and `desktop_gnome` group vars; `host_vars` holds only real differences. Only `ikaros` is an SSH server (`sshd`, firewall rule, authorized keys); `nymph` is client only.
+- Current laptop: `nymph = platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome`, a clone of `ikaros`. Shared values live in the `role_personal_workstation` and `desktop_gnome` group vars; `host_vars` holds only real differences. Only `ikaros` is an SSH server (`sshd`, firewall rule, authorized keys); `nymph` is client only. Only `nymph` sets `fedora_nvidia_packages` (580 series, tag `nvidia`).
 - Void desktop profile is also the base for other future/reference hosts via `platform_void + graphical_desktop`
 - Workstation: `deadalus` is Windows + Fedora WSL.
 - Rocky server: `prometheus` belongs to `rocky_server`.
@@ -48,6 +48,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 - Host-focused dry runs:
   - Fedora desktop work: `ansible-playbook ansible/site.yml --limit ikaros --check --diff`
   - Fedora laptop work: `ansible-playbook ansible/site.yml --limit nymph --check --diff`
+  - Nymph NVIDIA driver: `ansible-playbook ansible/site.yml --limit nymph --tags nvidia --check --diff`
   - WSL workstation dev: `ansible-playbook ansible/site.yml --limit deadalus --check --diff`
   - Server: `ansible-playbook ansible/site.yml --limit prometheus --check --diff`
   - Rocky server after activation: `ansible-playbook ansible/site.yml --limit <host> --check --diff`

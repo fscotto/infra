@@ -12,3 +12,9 @@ hostname: nymph
 fedora_excluded_packages:
   - croc
   - tealdeer
+
+# Only nymph has an NVIDIA GPU managed here. The 580 series comes from RPM Fusion
+# Nonfree; the versioned names keep updates from moving to a newer series.
+fedora_nvidia_packages:
+  - akmod-nvidia-580xx
+  - xorg-x11-drv-nvidia-580xx

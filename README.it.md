@@ -774,7 +774,7 @@ Allo stato attuale `ansible/site.yml` espone questi tag:
 | `sway` | sessione/configurazione sway / SwayFX (Wayland) | desktop Void |
 | `niri` | sessione/configurazione Niri (Wayland) | desktop Void |
 | `npm` | installazione pacchetti npm globali | Fedora/GNOME, desktop Void, WSL |
-| `nvidia` | componenti NVIDIA desktop | desktop Void |
+| `nvidia` | driver NVIDIA 580 su `nymph`, componenti NVIDIA desktop | Fedora/GNOME (`nymph`), desktop Void |
 | `packages` | installazione e aggiornamento pacchetti | tutti i profili |
 | `podman` | integrazione Podman Compose e Quadlet rootless | server |
 | `portal` | configurazione xdg-desktop-portal | desktop Void |

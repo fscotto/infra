@@ -31,12 +31,6 @@ desktop_ai_media_external_luks_uuid: 6948c504-2d60-4cc8-9e7f-3ccdf28e80d7
 desktop_ai_media_external_mountpoint: /run/media/fscotto/Backup
 desktop_ai_media_external_source: /run/media/fscotto/Backup/ai-media
 
-host_packages:
-  - podman
-  - openssh-clients
-  - openssh-server
-  - mesa-vulkan-drivers
-
 # Local model for file and mail classification. It must support tool calling and
 # fit comfortably in RAM next to the desktop session.
 # Fedora's ollama package is too old for current models, so Ollama runs as a
@@ -50,21 +44,3 @@ ollama_opencode_no_thinking_models:
   - qwen3.5:9b
 # Ollama's default window is too small for an agent such as OpenCode.
 ollama_context_length: 131072
-
-host_firewalld_rich_rules:
-  - rule family="ipv4" source address="192.168.0.0/24" service name="ssh" accept
-
-host_sshd_settings:
-  PermitRootLogin: "no"
-  PubkeyAuthentication: "yes"
-  PasswordAuthentication: "no"
-  KbdInteractiveAuthentication: "no"
-
-host_sshd_allow_users:
-  - "{{ username }}"
-
-# The Vault name predates nymph sharing this role; both hosts accept these keys.
-host_authorized_ssh_keys: "{{ vault_ikaros_authorized_ssh_keys | default([]) }}"
-
-host_enabled_services:
-  - sshd

@@ -121,7 +121,7 @@ Il piano di implementazione, con prerequisiti espliciti, e in `AGENTS.md`.
 Target operativi:
 
 - `ikaros`: Fedora Workstation + GNOME, desktop personale stabile/floating.
-- `nymph`: Fedora Workstation + GNOME, laptop, clone di `ikaros` (stessi gruppi e stesse variabili).
+- `nymph`: Fedora Workstation + GNOME, laptop, clone di `ikaros` (stessi gruppi e variabili) ma solo client SSH.
 
 Il profilo Void desktop resta disponibile come modello riutilizzabile per host
 futuri e usa esclusivamente `desktop_environment: minimal`: Sway e il default,

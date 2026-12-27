@@ -3,7 +3,8 @@ hostname: nymph
 
 # nymph is a clone of ikaros: its configuration comes from the
 # role_personal_workstation and desktop_gnome group vars. Keep only real
-# differences here.
+# differences here. It is an SSH client only, so the SSH server settings stay in
+# the ikaros host vars.
 
 # Fedora 45 retired croc and tealdeer, and one missing name fails the whole
 # package transaction. Hosts upgraded from Fedora 44 still have the old builds

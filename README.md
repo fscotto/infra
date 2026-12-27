@@ -61,7 +61,7 @@ ikaros must be boring
 nymph is allowed to break
 ```
 
-`ikaros` is the stable personal Fedora/GNOME desktop. `nymph` is the laptop and a clone of `ikaros`: both take their configuration from the `role_personal_workstation` and `desktop_gnome` group vars, and `host_vars` holds only real differences. The legacy `void` and `desktop` groups are compatibility parents; the main axes are `platform_*`, `role_*`, and `desktop_*`.
+`ikaros` is the stable personal Fedora/GNOME desktop. `nymph` is the laptop and a clone of `ikaros`: both take their configuration from the `role_personal_workstation` and `desktop_gnome` group vars, and `host_vars` holds only real differences. Only `ikaros` is an SSH server; `nymph` is client only. The legacy `void` and `desktop` groups are compatibility parents; the main axes are `platform_*`, `role_*`, and `desktop_*`.
 
 The ChatGPT desktop app is retired: `chatgpt_desktop_uninstall_enabled` is
 selected in `ansible/inventory/group_vars/fedora.yml`, so the official RPM

@@ -46,12 +46,15 @@ fedora_desktop_packages:
   - libX11-devel
   - libXft-devel
   - meld
+  - mesa-vulkan-drivers
   - mpv
   - nextcloud-client
+  - openssh-clients
   - pdfarranger
   - pinentry-gnome3
   - plocate
   - playerctl
+  - podman
   - podman-compose
   - qemu
   - qemu-img

@@ -36,7 +36,9 @@ fedora_desktop_packages:
   - golang
   - golangci-lint
   - gopls
+  - gnome-shell-extension-appindicator
   - gnome-shell-extension-gsconnect
+  - gnome-shell-extension-status-icons
   - hunspell
   - hunspell-it
   - libvirt
@@ -184,6 +186,17 @@ vscode_keybindings:
 # it exists and falls back to the login shell where it does not.
 desktop_ptyxis_use_custom_command: true
 desktop_ptyxis_custom_command: 'sh -c "command -v tmux >/dev/null 2>&1 && exec tmux || exec ${SHELL:-/bin/sh} -l"'
+
+# Extensions enabled below that Fedora does not package. They come from
+# extensions.gnome.org; the packaged ones are in fedora_desktop_packages.
+gnome_shell_extensions_site: https://extensions.gnome.org
+gnome_shell_extensions:
+  - gnome-ui-tune@itstime.tech
+  - bluetooth-battery-monitor@v8v88v8v88.com
+  - clipboard-indicator@tudmotu.com
+  - status-area-horizontal-spacing@mathematical.coffee.gmail.com
+  - MaximizeWindowIntoNewWorkspace@kyleross.com
+  - gnome-shell-extension-maximized-by-default@stiggimy.github.com
 
 # GNOME preferences captured from ikaros' live session and shared by every GNOME
 # host. A host_vars list with the same name replaces this one entirely. GNOME

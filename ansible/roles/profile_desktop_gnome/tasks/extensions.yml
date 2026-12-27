@@ -1,0 +1,81 @@
+---
+# Install the build that extensions.gnome.org publishes for the running GNOME
+# Shell. Copies already in the user's directory are left alone, because GNOME
+# updates them itself. GNOME Shell loads new extensions at the next login.
+- name: Check which GNOME Shell extensions are installed
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.local/share/gnome-shell/extensions/{{ item }}/metadata.json"
+  loop: "{{ gnome_shell_extensions }}"
+  register: profile_desktop_gnome_extensions_installed
+
+- name: List the missing GNOME Shell extensions
+  ansible.builtin.set_fact:
+    profile_desktop_gnome_extensions_missing: >-
+      {{ profile_desktop_gnome_extensions_installed.results
+         | rejectattr('stat.exists') | map(attribute='item') | list }}
+
+- name: Install the missing GNOME Shell extensions
+  when: profile_desktop_gnome_extensions_missing | length > 0
+  block:
+    - name: Read the GNOME Shell version
+      ansible.builtin.command: gnome-shell --version
+      register: profile_desktop_gnome_shell_version
+      changed_when: false
+      check_mode: false
+
+    - name: Find the extension builds for this GNOME Shell
+      ansible.builtin.uri:
+        url: >-
+          {{ gnome_shell_extensions_site }}/extension-info/?uuid={{ item | urlencode
+          }}&shell_version={{ profile_desktop_gnome_shell_version.stdout | regex_search('[0-9]+') }}
+        status_code: [200, 404]
+      loop: "{{ profile_desktop_gnome_extensions_missing }}"
+      register: profile_desktop_gnome_extensions_info
+      check_mode: false
+
+    - name: Report extensions without a build for this GNOME Shell
+      ansible.builtin.debug:
+        msg: "{{ item.item }} has no build for {{ profile_desktop_gnome_shell_version.stdout }}; skipped."
+      loop: "{{ profile_desktop_gnome_extensions_info.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.status == 404
+
+    - name: Ensure the extension download directory exists
+      ansible.builtin.file:
+        path: "{{ user_home }}/.cache/gnome-shell-extensions"
+        state: directory
+        owner: "{{ username }}"
+        group: "{{ user_group }}"
+        mode: "0755"
+
+    - name: Download the GNOME Shell extensions
+      ansible.builtin.get_url:
+        url: "{{ gnome_shell_extensions_site }}{{ item.json.download_url }}"
+        dest: "{{ user_home }}/.cache/gnome-shell-extensions/{{ item.item }}.zip"
+        owner: "{{ username }}"
+        group: "{{ user_group }}"
+        mode: "0644"
+        force: true
+      loop: "{{ profile_desktop_gnome_extensions_info.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when:
+        - item.status == 200
+        - not ansible_check_mode
+
+    - name: Install the downloaded GNOME Shell extensions
+      ansible.builtin.command:
+        argv:
+          - gnome-extensions
+          - install
+          - --force
+          - "{{ user_home }}/.cache/gnome-shell-extensions/{{ item.item }}.zip"
+        creates: "{{ user_home }}/.local/share/gnome-shell/extensions/{{ item.item }}/metadata.json"
+      become: true
+      become_user: "{{ username }}"
+      environment: "{{ gnome_gsettings_environment }}"
+      loop: "{{ profile_desktop_gnome_extensions_info.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.status == 200

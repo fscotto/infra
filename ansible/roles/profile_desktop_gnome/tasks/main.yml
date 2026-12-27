@@ -141,6 +141,11 @@
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ ansible_facts.getent_passwd[username][1] }}/bus"
   when: (gnome_gsettings_settings | default([])) | length > 0
 
+- name: Install the GNOME Shell extensions
+  tags: [gnome]
+  ansible.builtin.import_tasks: extensions.yml
+  when: (gnome_shell_extensions | default([])) | length > 0
+
 - name: Read current GNOME managed settings
   tags: [gnome]
   ansible.builtin.command:

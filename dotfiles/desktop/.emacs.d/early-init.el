@@ -22,6 +22,32 @@
   (add-to-list 'default-frame-alist param))
 
 ;;=====================================================================================
+;; Startup warnings
+;;=====================================================================================
+;; Some distribution packages ship site-start files without a `lexical-binding'
+;; cookie.  Those files cannot be fixed here, so drop the warning that Emacs
+;; delays to the end of startup; later loads still report it.
+(defconst fscotto/startup-suppressed-warning '(files missing-lexbind-cookie))
+(defvar warning-suppress-log-types nil)
+(add-to-list 'warning-suppress-log-types fscotto/startup-suppressed-warning)
+(add-hook 'emacs-startup-hook
+          (lambda ()
+            (setq warning-suppress-log-types
+                  (delete fscotto/startup-suppressed-warning warning-suppress-log-types))))
+
+;; A daemon loads the site-start files before this one and reports at once, so the
+;; filter above is too late for it.  Drop the buffer when it holds nothing else.
+(add-hook 'emacs-startup-hook
+          (lambda ()
+            (when-let* (((daemonp))
+                        (buffer (get-buffer "*Warnings*")))
+              (with-current-buffer buffer
+                (when (= (how-many "Warning (" (point-min) (point-max))
+                         (how-many "Warning (files): Missing .lexical-binding. cookie in \"[^\"]*/site-start\\.d/"
+                                   (point-min) (point-max)))
+                  (kill-buffer buffer))))))
+
+;;=====================================================================================
 ;; Define loader functions
 ;;=====================================================================================
 (defconst fscotto/modules-dir

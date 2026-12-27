@@ -1,20 +1,10 @@
 ---
 hostname: nymph
 
-codex_relay_install_enabled: false
-codex_relay_uninstall_enabled: true
-codex_install_enabled: false
-codex_deploy_enabled: false
-codex_uninstall_enabled: true
-gemini_cli_install_enabled: false
-gemini_cli_deploy_enabled: false
-gemini_cli_uninstall_enabled: true
-
-# Fedora Workstation/GNOME laptop target. GNOME is provided by the base Fedora
-# Workstation install; Ansible deploys shared desktop dotfiles but leaves GNOME
-# settings unmanaged for now.
-host_packages: []
-host_enabled_services: []
+# nymph is a clone of ikaros: its configuration comes from the
+# role_personal_workstation and desktop_gnome group vars. Keep only real
+# differences here. It is an SSH client only, so the SSH server settings stay in
+# the ikaros host vars.
 
 # Fedora 45 retired croc and tealdeer, and one missing name fails the whole
 # package transaction. Hosts upgraded from Fedora 44 still have the old builds

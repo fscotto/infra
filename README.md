@@ -61,7 +61,7 @@ ikaros must be boring
 nymph is allowed to break
 ```
 
-`ikaros` is the stable personal Fedora/GNOME desktop. `nymph` is the laptop and gets the same shared desktop dotfiles while GNOME itself stays close to the Fedora defaults. The legacy `void` and `desktop` groups are compatibility parents; the main axes are `platform_*`, `role_*`, and `desktop_*`.
+`ikaros` is the stable personal Fedora/GNOME desktop. `nymph` is the laptop and a clone of `ikaros`: both take their configuration from the `role_personal_workstation` and `desktop_gnome` group vars, and `host_vars` holds only real differences. Only `ikaros` is an SSH server; `nymph` is client only. The legacy `void` and `desktop` groups are compatibility parents; the main axes are `platform_*`, `role_*`, and `desktop_*`.
 
 The ChatGPT desktop app is retired: `chatgpt_desktop_uninstall_enabled` is
 selected in `ansible/inventory/group_vars/fedora.yml`, so the official RPM
@@ -562,7 +562,7 @@ Current examples:
 
 ```text
 ikaros   -> common + platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome + ikaros
-nymph    -> common + platform_fedora + graphical_desktop + desktop_gnome + nymph
+nymph    -> common + platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome + nymph
 deadalus -> common + platform_fedora + workstation_dev_fedora + workstation_dev_wsl + deadalus
 ```
 
@@ -598,7 +598,7 @@ instructions, credentials, and user data. Installation and removal are mutually
 exclusive per agent: the playbook fails before making changes when both flags are
 true for the same agent. Servers set `ai_agents: {}` and therefore manage none.
 
-On `ikaros` and `nymph`, Codex is selected for removal through host overrides;
+On `ikaros` and `nymph`, Codex is selected for removal through `role_personal_workstation`;
 `~/.codex` is left in place.
 
 On WSL (`deadalus`), Claude Code, Codex and the Cline CLI are installed through

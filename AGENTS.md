@@ -13,7 +13,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 
 ## Topology
 - Current personal desktop: `ikaros = platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome`
-- Current laptop: `nymph = platform_fedora + graphical_desktop + desktop_gnome`
+- Current laptop: `nymph = platform_fedora + role_personal_workstation + graphical_desktop + desktop_gnome`, a clone of `ikaros`. Shared values live in the `role_personal_workstation` and `desktop_gnome` group vars; `host_vars` holds only real differences. Only `ikaros` is an SSH server (`sshd`, firewall rule, authorized keys); `nymph` is client only.
 - Void desktop profile is also the base for other future/reference hosts via `platform_void + graphical_desktop`
 - Workstation: `deadalus` is Windows + Fedora WSL.
 - Rocky server: `prometheus` belongs to `rocky_server`.
@@ -114,7 +114,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 
 ## Desktop Notes
 - `desktop_profile` names independently selectable desktop groups such as `desktop_gnome`, `desktop_sway`, and `desktop_niri`. Keep platform-specific session bootstrap in platform-specific roles.
-- `desktop_environment` is fixed to `minimal` for Void desktops. `profile_desktop_common` owns shared Void bootstrap; `profile_desktop_sway` and `profile_desktop_niri` manage the enabled sessions, while `profile_desktop_gnome` copies shared desktop dotfiles for Fedora/GNOME without managing GNOME settings. `desktop_sessions_enabled` and `desktop_default_session` apply to the minimal mode.
+- `desktop_environment` is fixed to `minimal` for Void desktops. `profile_desktop_common` owns shared Void bootstrap; `profile_desktop_sway` and `profile_desktop_niri` manage the enabled sessions, while `profile_desktop_gnome` copies shared desktop dotfiles for Fedora/GNOME and applies the shared GNOME settings. `desktop_sessions_enabled` and `desktop_default_session` apply to the minimal mode.
 - Emacs has one authoring-oriented `.emacs.d`, deployed by `dotfiles_common` when `emacs_enabled` is true. Fedora/GNOME desktops and workstation profiles enable it; keep platform dependencies in package group vars rather than branching in Emacs Lisp.
 - NTFS filesystem support is provided by `ntfs-3g` in `ansible/inventory/group_vars/void.yml`.
 - Void user services are managed by `turnstile` and live under `dotfiles/desktop/.config/service/`.
@@ -123,11 +123,11 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
   - `dotfiles/desktop/.config/sway/config` plus `host.conf` and `session-env` deployed via `host_sway_dotfiles` (sway / Wayland)
   - `dotfiles/desktop/.config/niri/config.kdl` and `session-env` deployed via `desktop_niri_dotfiles` (Niri / Wayland)
 - Void Niri lives in `profile_desktop_niri`, gated on `'niri' in desktop_sessions_enabled`; it installs the `emptty` `niri.desktop` session, the `/usr/local/bin/start-niri` launcher, and the xdg-desktop-portal config, mirroring `profile_desktop_sway`.
-- Fedora GNOME (`desktop_gnome`) assumes GNOME comes from the Fedora Workstation base install; Ansible deploys shared desktop dotfiles and git/GPG config for `ikaros` and `nymph`, not GNOME settings.
-- One GNOME setting is managed on purpose: the Ptyxis profile terminal command (`desktop_ptyxis_custom_command`, tag `ptyxis`). Ptyxis runs it for every terminal, including a shell opened inside a container, where a bare `tmux` aborts with `crun: executable file tmux not found in $PATH`; the declared command starts tmux when it exists and otherwise falls back to the login shell.
+- Fedora GNOME (`desktop_gnome`) assumes GNOME comes from the Fedora Workstation base install; Ansible deploys shared desktop dotfiles, git/GPG config, and GNOME settings for `ikaros` and `nymph`. The settings live in `gnome_gsettings_settings` (`group_vars/desktop_gnome.yml`, tag `gnome`), captured from `ikaros`, and need an active GNOME session. GNOME Shell extensions are listed as enabled there but are installed manually.
+- The Ptyxis profile terminal command is managed separately (`desktop_ptyxis_custom_command`, tag `ptyxis`). Ptyxis runs it for every terminal, including a shell opened inside a container, where a bare `tmux` aborts with `crun: executable file tmux not found in $PATH`; the declared command starts tmux when it exists and otherwise falls back to the login shell.
 - `profile_desktop_gnome` first discovers configured Thunderbird accounts in both `~/.thunderbird` and `~/.config/thunderbird` and selects an existing profile without changing its account settings. Only if no account exists does it seed a new iCloud IMAP/SMTP profile with CalDAV and CardDAV through a non-overwriting `user.js`. Registry changes preserve other profiles and create backups; Thunderbird must be closed. The bootstrap address comes from `vault_icloud_email` and the app-specific password is never stored by Ansible.
 - Do not switch or restart the display manager during a playbook run from an active graphical session.
-- `nymph` is the Fedora/GNOME laptop target; keep GNOME settings unmanaged for now and add host-specific tuning only after real use.
+- `nymph` is the Fedora/GNOME laptop target; it mirrors `ikaros`, including GNOME settings. A `gnome_gsettings_settings` list in `host_vars` replaces the shared one entirely.
 
 ## Void Package And Dotfile Bucket Rules
 `platform_void` is the reusable Void platform selection. The legacy `void` group remains a compatibility parent so existing `group_vars/void.yml` and `when: "'void' in group_names"` checks keep working during the transition.
@@ -585,10 +585,10 @@ validated exports of older historical data will use a dedicated Atlas NFS datase
 - Every `ai_agents.<agent>` entry has independent `install_enabled`, `deploy_enabled`, and `uninstall_enabled` flags. Installation and removal must not both be true for the same agent; the common pre-task fails before changes when they conflict.
 - Fedora, Void desktop, and WSL workstation profiles consume the shared agent definitions; do not duplicate package entries in profile-specific vars. IBM Bob on the workstation follows its own flags.
 - WSL (`deadalus`) installs Claude Code, Codex and the Cline CLI; every other managed agent (including IBM Bob) is disabled and selected for removal through host overrides. `cline_deploy_enabled: true` also keeps Cline's cross-tool AGENTS pointer, global rules, and shared `~/.config/ai` context deployed on the host for the ecaas/cdp devcontainer bind mounts. Existing user state remains untouched.
-- `ikaros` and `nymph` remove Codex through host overrides; `~/.codex` stays, so the devcontainer generator's `--agents auto` still selects Codex there until that directory is gone.
+- `ikaros` and `nymph` remove Codex through the `role_personal_workstation` group vars; `~/.codex` stays, so the devcontainer generator's `--agents auto` still selects Codex there until that directory is gone.
 - `dotfiles_common` deploys `ai_agents_dotfiles` and renders `ai_agents_templates` only when deployment is enabled.
 - Removal is limited to the managed npm packages and `/usr/local/bin/bob`; never remove agent dotfiles, instructions, credentials, or user data.
-- Hosts declaring `ollama_models` (currently `ikaros`, tag `ollama`) run Ollama as a rootless
+- Hosts declaring `ollama_models` (currently `ikaros` and `nymph`, tag `ollama`) run Ollama as a rootless
   user Quadlet (`ollama.service`, digest-pinned `ollama_image`) published only on
   `127.0.0.1:11434`, with `/dev/dri` for Vulkan, `ollama_context_length`, and models under
   `~/.local/share/ollama`. Ansible also writes `~/.config/opencode/opencode.jsonc`, merged over

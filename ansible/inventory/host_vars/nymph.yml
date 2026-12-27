@@ -18,3 +18,5 @@ fedora_excluded_packages:
 fedora_nvidia_packages:
   - akmod-nvidia-580xx
   - xorg-x11-drv-nvidia-580xx
+  # Provides nvidia-smi and the CUDA libraries.
+  - xorg-x11-drv-nvidia-580xx-cuda

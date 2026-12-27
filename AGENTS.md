@@ -114,7 +114,7 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
 
 ## Desktop Notes
 - `desktop_profile` names independently selectable desktop groups such as `desktop_gnome`, `desktop_sway`, and `desktop_niri`. Keep platform-specific session bootstrap in platform-specific roles.
-- `desktop_environment` is fixed to `minimal` for Void desktops. `profile_desktop_common` owns shared Void bootstrap; `profile_desktop_sway` and `profile_desktop_niri` manage the enabled sessions, while `profile_desktop_gnome` copies shared desktop dotfiles for Fedora/GNOME without managing GNOME settings. `desktop_sessions_enabled` and `desktop_default_session` apply to the minimal mode.
+- `desktop_environment` is fixed to `minimal` for Void desktops. `profile_desktop_common` owns shared Void bootstrap; `profile_desktop_sway` and `profile_desktop_niri` manage the enabled sessions, while `profile_desktop_gnome` copies shared desktop dotfiles for Fedora/GNOME and applies the shared GNOME settings. `desktop_sessions_enabled` and `desktop_default_session` apply to the minimal mode.
 - Emacs has one authoring-oriented `.emacs.d`, deployed by `dotfiles_common` when `emacs_enabled` is true. Fedora/GNOME desktops and workstation profiles enable it; keep platform dependencies in package group vars rather than branching in Emacs Lisp.
 - NTFS filesystem support is provided by `ntfs-3g` in `ansible/inventory/group_vars/void.yml`.
 - Void user services are managed by `turnstile` and live under `dotfiles/desktop/.config/service/`.
@@ -123,11 +123,11 @@ Ansible-driven personal infrastructure repo for Fedora and Void desktops, Fedora
   - `dotfiles/desktop/.config/sway/config` plus `host.conf` and `session-env` deployed via `host_sway_dotfiles` (sway / Wayland)
   - `dotfiles/desktop/.config/niri/config.kdl` and `session-env` deployed via `desktop_niri_dotfiles` (Niri / Wayland)
 - Void Niri lives in `profile_desktop_niri`, gated on `'niri' in desktop_sessions_enabled`; it installs the `emptty` `niri.desktop` session, the `/usr/local/bin/start-niri` launcher, and the xdg-desktop-portal config, mirroring `profile_desktop_sway`.
-- Fedora GNOME (`desktop_gnome`) assumes GNOME comes from the Fedora Workstation base install; Ansible deploys shared desktop dotfiles and git/GPG config for `ikaros` and `nymph`, not GNOME settings.
-- One GNOME setting is managed on purpose: the Ptyxis profile terminal command (`desktop_ptyxis_custom_command`, tag `ptyxis`). Ptyxis runs it for every terminal, including a shell opened inside a container, where a bare `tmux` aborts with `crun: executable file tmux not found in $PATH`; the declared command starts tmux when it exists and otherwise falls back to the login shell.
+- Fedora GNOME (`desktop_gnome`) assumes GNOME comes from the Fedora Workstation base install; Ansible deploys shared desktop dotfiles, git/GPG config, and GNOME settings for `ikaros` and `nymph`. The settings live in `gnome_gsettings_settings` (`group_vars/desktop_gnome.yml`, tag `gnome`), captured from `ikaros`, and need an active GNOME session. GNOME Shell extensions are listed as enabled there but are installed manually.
+- The Ptyxis profile terminal command is managed separately (`desktop_ptyxis_custom_command`, tag `ptyxis`). Ptyxis runs it for every terminal, including a shell opened inside a container, where a bare `tmux` aborts with `crun: executable file tmux not found in $PATH`; the declared command starts tmux when it exists and otherwise falls back to the login shell.
 - `profile_desktop_gnome` first discovers configured Thunderbird accounts in both `~/.thunderbird` and `~/.config/thunderbird` and selects an existing profile without changing its account settings. Only if no account exists does it seed a new iCloud IMAP/SMTP profile with CalDAV and CardDAV through a non-overwriting `user.js`. Registry changes preserve other profiles and create backups; Thunderbird must be closed. The bootstrap address comes from `vault_icloud_email` and the app-specific password is never stored by Ansible.
 - Do not switch or restart the display manager during a playbook run from an active graphical session.
-- `nymph` is the Fedora/GNOME laptop target; keep GNOME settings unmanaged for now and add host-specific tuning only after real use.
+- `nymph` is the Fedora/GNOME laptop target; it shares the GNOME settings of `ikaros`. A `gnome_gsettings_settings` list in `host_vars` replaces the shared one entirely.
 
 ## Void Package And Dotfile Bucket Rules
 `platform_void` is the reusable Void platform selection. The legacy `void` group remains a compatibility parent so existing `group_vars/void.yml` and `when: "'void' in group_names"` checks keep working during the transition.

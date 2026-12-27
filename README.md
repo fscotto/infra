@@ -726,6 +726,11 @@ reboot, choose "Enroll MOK", then run the playbook again to install the driver.
 After installation, wait until `modinfo -F version nvidia` prints a 580 version
 before rebooting: akmods builds the module in the background.
 
+Every kernel change rebuilds the module. With `dnf upgrade` the build starts right
+after the kernel is installed; with GNOME Software updates it runs at the next boot
+through `akmods.service`, so that boot takes longer. Build logs are in
+`/var/cache/akmods/`.
+
 ### Thunderbird iCloud profile on Fedora
 
 `profile_desktop_gnome` seeds a Thunderbird profile for `ikaros` and `nymph` so the

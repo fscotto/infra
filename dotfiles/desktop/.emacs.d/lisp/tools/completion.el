@@ -16,7 +16,7 @@
   :config
   (setq ivy-re-builders-alist '((t . orderless-ivy-re-builder)))
   (add-to-list 'ivy-highlight-functions-alist
-               '(orderless-ivy-re-builder . orderless-ivy-re-builder-highlight)))
+               '(orderless-ivy-re-builder . orderless-ivy-highlight)))
 
 (use-package yasnippet
   :ensure t

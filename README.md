@@ -709,6 +709,23 @@ installed `opencode` RPM converges away on graphical hosts. Flip the entry's
 flags to reinstall the pinned release instead. Neither removal touches the
 npm CLI or user data.
 
+### NVIDIA 580 driver on nymph
+
+`fedora_nvidia_packages` in `ansible/inventory/host_vars/nymph.yml` selects the
+580 series from RPM Fusion Nonfree (`akmod-nvidia-580xx`). No other host sets it.
+
+```bash
+ansible-playbook ansible/site.yml --limit nymph --tags nvidia --check --diff
+ansible-playbook ansible/site.yml --limit nymph --tags nvidia -K
+```
+
+With Secure Boot enabled, the first run only creates the module signing key and
+prints how to enroll it. Run `sudo mokutil --import /etc/pki/akmods/certs/public_key.der`,
+reboot, choose "Enroll MOK", then run the playbook again to install the driver.
+
+After installation, wait until `modinfo -F version nvidia` prints a 580 version
+before rebooting: akmods builds the module in the background.
+
 ### Thunderbird iCloud profile on Fedora
 
 `profile_desktop_gnome` seeds a Thunderbird profile for `ikaros` and `nymph` so the

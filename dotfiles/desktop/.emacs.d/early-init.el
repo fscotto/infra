@@ -35,17 +35,18 @@
             (setq warning-suppress-log-types
                   (delete fscotto/startup-suppressed-warning warning-suppress-log-types))))
 
-;; A daemon loads the site-start files before this one and reports at once, so the
-;; filter above is too late for it.  Drop the buffer when it holds nothing else.
-(add-hook 'emacs-startup-hook
-          (lambda ()
-            (when-let* (((daemonp))
-                        (buffer (get-buffer "*Warnings*")))
-              (with-current-buffer buffer
-                (when (= (how-many "Warning (" (point-min) (point-max))
-                         (how-many "Warning (files): Missing .lexical-binding. cookie in \"[^\"]*/site-start\\.d/"
-                                   (point-min) (point-max)))
-                  (kill-buffer buffer))))))
+;; A daemon does not delay them: the warnings are already in their buffer, and each
+;; one left an anonymous function that shows it on the first client frame.  Drop both
+;; when the buffer holds nothing else; without its buffer that function would make
+;; the first emacsclient fail.
+(when-let* (((daemonp))
+            (buffer (get-buffer "*Warnings*")))
+  (when (with-current-buffer buffer
+          (= (how-many "Warning (" (point-min) (point-max))
+             (how-many "Warning (files): Missing .lexical-binding. cookie in \"[^\"]*/site-start\\.d/"
+                       (point-min) (point-max))))
+    (setq after-make-frame-functions (seq-filter #'symbolp after-make-frame-functions))
+    (kill-buffer buffer)))
 
 ;;=====================================================================================
 ;; Define loader functions

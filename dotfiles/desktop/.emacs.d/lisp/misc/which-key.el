@@ -21,6 +21,8 @@
     "C-c e d" "Export DOCX"
     "C-c e o" "Export ODT"
     "C-c p" "Projects (Projectile)"
+    "C-c p x c" "Claude: last session"
+    "C-c p x n" "Claude: new session"
     "C-c r" "RSS (Elfeed)"
     "C-x C-b" "Ibuffer"))
 

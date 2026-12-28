@@ -6,13 +6,6 @@ hostname: nymph
 # differences here. It is an SSH client only, so the SSH server settings stay in
 # the ikaros host vars.
 
-# Fedora 45 retired croc and tealdeer, and one missing name fails the whole
-# package transaction. Hosts upgraded from Fedora 44 still have the old builds
-# installed, so the shared lists only fail on a fresh Fedora 45 such as nymph.
-fedora_excluded_packages:
-  - croc
-  - tealdeer
-
 # Only nymph has an NVIDIA GPU managed here. The 580 series comes from RPM Fusion
 # Nonfree; the versioned names keep updates from moving to a newer series.
 fedora_nvidia_packages:

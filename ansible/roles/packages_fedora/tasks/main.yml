@@ -74,48 +74,9 @@
     skip_broken: true
   when: "'graphical_desktop' in group_names"
 
-- name: Install packages on Fedora
+- name: Install the Fedora package lists
   tags: [packages]
-  ansible.builtin.dnf:
-    name: >-
-      {{
-        (
-          (common_packages | default([]))
-        + (fedora_packages_base | default([]))
-        + (
-            (fedora_docker_packages | default([]))
-            if 'workstation_dev_fedora' in group_names
-            else []
-          )
-        + (profile_packages | default([]))
-        + (
-            (fedora_desktop_packages | default([]))
-            if 'graphical_desktop' in group_names
-            else []
-          )
-        + (
-            (fedora_emacs_packages | default([]))
-            if (
-              emacs_enabled | default(false) | bool
-            )
-            else []
-          )
-        + (
-            (fedora_dev_packages | default([]))
-            if 'workstation_dev_fedora' in group_names
-            else []
-          )
-        + (
-            (workstation_dev_wsl_packages | default([]))
-            if 'workstation_dev_wsl' in group_names
-            else []
-          )
-        + (host_packages | default([]))
-        )
-        | difference(fedora_excluded_packages | default([]))
-        | unique
-      }}
-    state: present
+  ansible.builtin.import_tasks: package_lists.yml
 
 - name: Remove excluded Fedora packages
   tags: [packages]

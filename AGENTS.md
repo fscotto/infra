@@ -143,6 +143,11 @@ The Void desktop package lists in `ansible/inventory/group_vars/void.yml` are ke
 desktop-specific Void entries through either bucket.
 The dotfile vars follow the same split: `desktop_common_dotfiles` carries mode-independent content and `desktop_minimal_dotfiles` carries Thunar, Udiskie, and MIME defaults. `desktop_void_dotfiles` remains reserved for files that need the Void runtime.
 
+## Fedora Retired Packages
+- `packages_fedora/tasks/package_lists.yml` installs only the requested packages that the enabled repositories offer, and removes installed Fedora builds that they no longer offer. Leave retired names in the shared lists: do not add per-host exclusions for them.
+- `fedora_excluded_packages` means "not managed on this host": neither installed nor removed. `fedora_removed_packages` is always removed.
+- Third-party builds and packages needed by other installed packages are never removed as retired. Misspelled names are skipped and reported, not fatal.
+
 ## Workstation Notes
 - `deadalus` is modeled as Windows + Fedora WSL and is the sole workstation target.
 - Fedora WSL belongs to `platform_fedora`, `workstation_dev_fedora`, and the shared WSL layer. It must not receive Flatpak or Snap runtimes.

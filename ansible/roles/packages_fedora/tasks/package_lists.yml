@@ -1,0 +1,144 @@
+---
+# Fedora retires packages between releases. A retired name fails the whole dnf
+# transaction on a clean installation, while an upgraded host keeps the old
+# build forever. Install only what the repositories still offer, then remove the
+# leftovers, so both kinds of host end up with the same packages.
+- name: Collect the packages requested for the host
+  ansible.builtin.set_fact:
+    packages_fedora_requested: >-
+      {{
+        (
+          (common_packages | default([]))
+        + (fedora_packages_base | default([]))
+        + (
+            (fedora_docker_packages | default([]))
+            if 'workstation_dev_fedora' in group_names
+            else []
+          )
+        + (profile_packages | default([]))
+        + (
+            (fedora_desktop_packages | default([]))
+            if 'graphical_desktop' in group_names
+            else []
+          )
+        + (
+            (fedora_emacs_packages | default([]))
+            if (
+              emacs_enabled | default(false) | bool
+            )
+            else []
+          )
+        + (
+            (fedora_dev_packages | default([]))
+            if 'workstation_dev_fedora' in group_names
+            else []
+          )
+        + (
+            (workstation_dev_wsl_packages | default([]))
+            if 'workstation_dev_wsl' in group_names
+            else []
+          )
+        + (host_packages | default([]))
+        )
+        | difference(fedora_excluded_packages | default([]))
+        | unique
+      }}
+
+# Entries can be virtual names (gnupg, libasan), so match every provided name and
+# not only package names. basesystem is always in the Fedora repository: when it
+# is missing the answer is not reliable, and nothing may be installed or removed.
+- name: Look up the requested packages in the enabled repositories
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - repoquery
+      - --available
+      - "--whatprovides={{ (packages_fedora_requested + ['basesystem']) | join(',') }}"
+      - --provides
+  register: packages_fedora_repository_provides
+  check_mode: false
+  changed_when: false
+  failed_when: >-
+    packages_fedora_repository_provides.rc != 0
+    or packages_fedora_repository_provides.stdout is not search('(?m)^basesystem ')
+
+- name: Separate the packages that the repositories no longer offer
+  ansible.builtin.set_fact:
+    packages_fedora_unavailable: >-
+      {{
+        packages_fedora_requested
+        | difference(
+            packages_fedora_repository_provides.stdout_lines
+            | map('regex_search', '^\S+')
+            | list
+          )
+        | sort
+      }}
+
+- name: Install packages on Fedora
+  ansible.builtin.dnf:
+    name: "{{ packages_fedora_requested | difference(packages_fedora_unavailable) }}"
+    state: present
+
+- name: Align hosts that still have packages retired by Fedora
+  when: packages_fedora_unavailable | length > 0
+  block:
+    # rpm exits non-zero when any of the names is not installed.
+    - name: Look for installed leftovers
+      ansible.builtin.command:
+        argv: "{{ ['rpm', '-q', '--qf', '%{NAME}|%{VENDOR}\n'] + packages_fedora_unavailable }}"
+      register: packages_fedora_leftovers
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    # Only Fedora builds count as retired: a third-party repository, such as
+    # Docker, can simply lag behind a new Fedora release. The rpm test also fails
+    # when another installed package needs the leftover, which is then kept,
+    # because dnf would remove the dependent package too.
+    - name: Check which leftovers can be removed safely
+      ansible.builtin.command:
+        argv: [rpm, --erase, --test, "{{ item }}"]
+      loop: >-
+        {{
+          packages_fedora_leftovers.stdout_lines
+          | select('match', '^[^|]+\|Fedora Project$')
+          | map('regex_replace', '\|.*$', '')
+          | unique
+        }}
+      register: packages_fedora_removal_test
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Set the retired packages to remove
+      ansible.builtin.set_fact:
+        packages_fedora_retired: >-
+          {{
+            packages_fedora_removal_test.results
+            | selectattr('rc', 'equalto', 0)
+            | map(attribute='item')
+            | list
+          }}
+
+    - name: Report the packages that are not installable
+      ansible.builtin.debug:
+        msg:
+          - "Not in the enabled repositories (retired, or misspelled): {{ packages_fedora_unavailable | join(', ') }}"
+          - "Removed from this host: {{ packages_fedora_retired | join(', ') | default('none', true) }}"
+          - >-
+            Kept (third-party build, or needed by another package):
+            {{
+              packages_fedora_leftovers.stdout_lines
+              | select('search', '\|')
+              | map('regex_replace', '\|.*$', '')
+              | difference(packages_fedora_retired)
+              | join(', ')
+              | default('none', true)
+            }}
+
+    - name: Remove packages retired by Fedora
+      ansible.builtin.dnf:
+        name: "{{ packages_fedora_retired }}"
+        state: absent
+      when: packages_fedora_retired | length > 0

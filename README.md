@@ -709,6 +709,27 @@ installed `opencode` RPM converges away on graphical hosts. Flip the entry's
 flags to reinstall the pinned release instead. Neither removal touches the
 npm CLI or user data.
 
+### Packages retired by Fedora
+
+A package can disappear from a new Fedora release while upgraded hosts keep the
+old build. `packages_fedora/tasks/package_lists.yml` handles it on every Fedora
+workstation, with no list to maintain: it asks the enabled repositories which
+requested packages they offer, installs those, and prints the missing ones.
+
+A missing package that is still installed is removed, so an upgraded host matches a
+clean installation. It is kept when it is not a Fedora build, or when another
+installed package needs it. If a repository cannot be read, the run stops before
+installing or removing anything.
+
+A misspelled name is also skipped, so read the report after editing a list. To
+keep a retired package on one host, add it to `fedora_excluded_packages` in its
+`host_vars`: the playbook then neither installs nor removes it. A dry run shows
+what would be removed:
+
+```sh
+ansible-playbook ansible/site.yml --limit ikaros --tags packages --check --diff
+```
+
 ### NVIDIA 580 driver on nymph
 
 `fedora_nvidia_packages` in `ansible/inventory/host_vars/nymph.yml` selects the

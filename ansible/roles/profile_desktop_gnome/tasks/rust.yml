@@ -8,6 +8,7 @@
       - -y
       - --no-modify-path
     creates: "{{ user_home }}/.cargo/bin/rustup"
+  become: true
   become_user: "{{ username }}"
   environment:
     HOME: "{{ user_home }}"
@@ -15,7 +16,7 @@
 - name: Check whether rustup is available
   ansible.builtin.stat:
     path: "{{ user_home }}/.cargo/bin/rustup"
-  register: gnome_rustup
+  register: profile_desktop_gnome_rustup
 
 # Without its component, ~/.cargo/bin/rust-analyzer exists but only prints an error.
 - name: List the installed Rust components
@@ -26,13 +27,14 @@
       - list
       - --installed
     chdir: "{{ user_home }}"
+  become: true
   become_user: "{{ username }}"
   environment:
     HOME: "{{ user_home }}"
-  register: gnome_rust_components_installed
+  register: profile_desktop_gnome_rust_components
   changed_when: false
   check_mode: false
-  when: gnome_rustup.stat.exists
+  when: profile_desktop_gnome_rustup.stat.exists
 
 - name: Install the Rust components used by the editor
   ansible.builtin.command:
@@ -42,11 +44,12 @@
       - add
       - "{{ item }}"
     chdir: "{{ user_home }}"
+  become: true
   become_user: "{{ username }}"
   environment:
     HOME: "{{ user_home }}"
   loop: "{{ desktop_rust_components }}"
   changed_when: true
   when:
-    - gnome_rustup.stat.exists
-    - gnome_rust_components_installed.stdout is not search('(?m)^' ~ item ~ '(-|$)')
+    - profile_desktop_gnome_rustup.stat.exists
+    - profile_desktop_gnome_rust_components.stdout is not search('(?m)^' ~ item ~ '(-|$)')

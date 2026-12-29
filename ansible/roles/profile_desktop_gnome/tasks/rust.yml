@@ -1,0 +1,52 @@
+---
+# Fedora's rustup package only ships rustup-init: the toolchain lives in the
+# user's home, where ~/.bashrc.d/08-cargo-env.sh adds it to PATH.
+- name: Install the Rust toolchain
+  ansible.builtin.command:
+    argv:
+      - rustup-init
+      - -y
+      - --no-modify-path
+    creates: "{{ user_home }}/.cargo/bin/rustup"
+  become_user: "{{ username }}"
+  environment:
+    HOME: "{{ user_home }}"
+
+- name: Check whether rustup is available
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.cargo/bin/rustup"
+  register: gnome_rustup
+
+# Without its component, ~/.cargo/bin/rust-analyzer exists but only prints an error.
+- name: List the installed Rust components
+  ansible.builtin.command:
+    argv:
+      - "{{ user_home }}/.cargo/bin/rustup"
+      - component
+      - list
+      - --installed
+    chdir: "{{ user_home }}"
+  become_user: "{{ username }}"
+  environment:
+    HOME: "{{ user_home }}"
+  register: gnome_rust_components_installed
+  changed_when: false
+  check_mode: false
+  when: gnome_rustup.stat.exists
+
+- name: Install the Rust components used by the editor
+  ansible.builtin.command:
+    argv:
+      - "{{ user_home }}/.cargo/bin/rustup"
+      - component
+      - add
+      - "{{ item }}"
+    chdir: "{{ user_home }}"
+  become_user: "{{ username }}"
+  environment:
+    HOME: "{{ user_home }}"
+  loop: "{{ desktop_rust_components }}"
+  changed_when: true
+  when:
+    - gnome_rustup.stat.exists
+    - gnome_rust_components_installed.stdout is not search('(?m)^' ~ item ~ '(-|$)')

@@ -11,6 +11,7 @@
  'tools/spell
  'tools/completion
  'lang/org
+ 'lang/rust
  'authoring
  'quality-of-life
  'misc/dashboard

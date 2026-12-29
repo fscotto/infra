@@ -83,6 +83,12 @@ fedora_desktop_packages:
   - yt-dlp
   - zstd
 
+# rustup components on top of its default profile. Emacs uses rust-analyzer,
+# which reads the standard library from rust-src.
+desktop_rust_components:
+  - rust-analyzer
+  - rust-src
+
 fedora_removed_packages:
   - evolution
   - evolution-langpacks

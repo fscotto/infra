@@ -140,7 +140,7 @@ Lo stato attuale del profilo desktop include, tra le altre cose:
   - `desktop_sway_packages` per i binari specifici della sessione Sway
 - `turnstile` per i servizi utente Void, incluso `ssh-agent`
 - `ssh-agent` con socket stabile condiviso tra shell e SSH in `~/.local/state/ssh-agent/socket`
-- Emacs usa una sola configurazione orientata a Org e authoring, condivisa da desktop Fedora/GNOME e workstation; Vim resta l'editor di sviluppo
+- Emacs usa una sola configurazione orientata a Org e authoring, condivisa da desktop Fedora/GNOME e workstation, più un supporto minimo a Rust; Vim resta l'editor di sviluppo
 - `tmux` con plugin gestiti da TPM al bootstrap del profilo desktop
 - Flatpak con remoto Flathub
 - GNOME Keyring e `udiskie` nella modalita minimale
@@ -536,7 +536,7 @@ prioritizzato è in `AGENTS.md`.
 
 # Composizione della configurazione
 
-Emacs è abilitato sui profili Fedora/GNOME e workstation; la configurazione canonica è distribuita da `dotfiles_common`, con Org in `~/Org/`, template versionati e export PDF/HTML/Markdown/DOCX/ODT. Per abilitarlo temporaneamente su un altro profilo:
+Emacs è abilitato sui profili Fedora/GNOME e workstation; la configurazione canonica è distribuita da `dotfiles_common`, con Org in `~/Org/`, template versionati e export PDF/HTML/Markdown/DOCX/ODT. Include anche un supporto minimo a Rust: evidenziazione della sintassi, completamento e diagnostica tramite `rust-analyzer`, che gli host GNOME installano con `rustup`. Per abilitarlo temporaneamente su un altro profilo:
 
 ```bash
 ansible-playbook ansible/site.yml --limit <host> --tags emacs -e emacs_enabled=true

@@ -2,17 +2,55 @@
 
 (require 'use-package)
 
-;; A desktop session does not read ~/.bashrc, so Emacs may miss the rustup tools.
-(let ((cargo-bin (expand-file-name "~/.cargo/bin")))
-  (when (and (file-directory-p cargo-bin)
-             (not (member cargo-bin exec-path)))
-    (add-to-list 'exec-path cargo-bin)
-    (setenv "PATH" (concat cargo-bin path-separator (getenv "PATH")))))
+;; A project with a devcontainer uses the toolchain of the container; the others
+;; use the one that rustup installs on the host.
+(defun fscotto/rust-server-command (&rest _)
+  "Return the rust-analyzer command line for the current project."
+  (if-let* ((root (and (fscotto/devcontainer-available-p) (fscotto/devcontainer-root))))
+      (fscotto/devcontainer-command root "rust-analyzer")
+    '("rust-analyzer")))
 
 (defun fscotto/rust-start-server ()
   "Start rust-analyzer for the current buffer when it is installed."
-  (when (executable-find "rust-analyzer")
-    (eglot-ensure)))
+  (cond
+   ;; Library sources opened inside the container are only for reading.
+   ((file-remote-p default-directory))
+   ((and (fscotto/devcontainer-available-p) (fscotto/devcontainer-root))
+    (let ((root (fscotto/devcontainer-root)))
+      (cond ((not (fscotto/devcontainer-id root))
+             (message "Rust runs in the devcontainer: start it with C-c d u"))
+            ((fscotto/devcontainer-shares-paths-p root)
+             (eglot-ensure))
+            (t (message "This devcontainer mounts the project at another path")))))
+   ((executable-find "rust-analyzer")
+    (eglot-ensure))))
+
+(defun fscotto/rust-start-servers (root)
+  "Start rust-analyzer in the open Rust buffers below ROOT."
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (and (derived-mode-p 'rust-mode)
+                 (equal (fscotto/devcontainer-root) root))
+        (fscotto/rust-start-server)))))
+(add-hook 'fscotto/devcontainer-up-hook #'fscotto/rust-start-servers)
+
+(defun fscotto/rust-container-path (path)
+  "Return PATH, read from the container when only the container has it.
+The sources of the standard library and of the dependencies are such files."
+  (if-let* (((stringp path))
+            ((file-name-absolute-p path))
+            ((not (file-remote-p path)))
+            ((not (file-exists-p path)))
+            ((derived-mode-p 'rust-mode))
+            (root (fscotto/devcontainer-root))
+            ((not (file-in-directory-p path root)))
+            (id (fscotto/devcontainer-id root)))
+      (format "/%s:%s:%s" (fscotto/devcontainer-engine) id path)
+    path))
+
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs '(rust-mode . fscotto/rust-server-command))
+  (advice-add 'eglot-uri-to-path :filter-return #'fscotto/rust-container-path))
 
 ;; Emacs 31 keeps Flymake backends off outside `trusted-content', which would hide
 ;; the errors.  This backend runs nothing: it only shows what the server reports.

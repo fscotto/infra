@@ -19,6 +19,9 @@ import (
 type profile struct {
 	Image, Packages string
 	Extensions      []string
+	// HostPath mounts the project at its host path, so an editor on the host
+	// and a language server in the container exchange the same file names.
+	HostPath bool
 }
 type agent struct {
 	Package   string
@@ -103,6 +106,9 @@ func generate(project, language, home string, selected []string, local []string,
 	}
 	if home == "/" || strings.ContainsAny(home, "\n\r$,\\\"") {
 		return "", errors.New("unsupported host home path")
+	}
+	if p.HostPath && strings.ContainsAny(project, "\n\r$,\\\"") {
+		return "", errors.New("unsupported project path")
 	}
 	target := filepath.Join(project, ".devcontainer")
 	if symlink(target) {
@@ -240,6 +246,10 @@ func generate(project, language, home string, selected []string, local []string,
 			// setting hides it. Agent extensions keep their own views.
 			"settings": map[string]any{"chat.disableAIFeatures": true},
 		}},
+	}
+	if p.HostPath {
+		config["workspaceMount"] = "source=${localWorkspaceFolder},target=" + project + ",type=bind"
+		config["workspaceFolder"] = project
 	}
 	if len(selected) > 0 {
 		packages := []string{}

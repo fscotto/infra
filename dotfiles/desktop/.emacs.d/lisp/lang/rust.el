@@ -2,28 +2,25 @@
 
 (require 'use-package)
 
-;; A project with a devcontainer uses the toolchain of the container; the others
-;; use the one that rustup installs on the host.
+;; The toolchain, rust-analyzer included, lives only in the devcontainer of each
+;; project: the host has none.
 (defun fscotto/rust-server-command (&rest _)
   "Return the rust-analyzer command line for the current project."
-  (if-let* ((root (and (fscotto/devcontainer-available-p) (fscotto/devcontainer-root))))
-      (fscotto/devcontainer-command root "rust-analyzer")
-    '("rust-analyzer")))
+  (fscotto/devcontainer-command (fscotto/devcontainer-root-or-lose) "rust-analyzer"))
 
 (defun fscotto/rust-start-server ()
-  "Start rust-analyzer for the current buffer when it is installed."
-  (cond
-   ;; Library sources opened inside the container are only for reading.
-   ((file-remote-p default-directory))
-   ((and (fscotto/devcontainer-available-p) (fscotto/devcontainer-root))
+  "Start rust-analyzer in the devcontainer of the current buffer when it is up."
+  ;; Library sources opened inside the container are only for reading.
+  (unless (or (file-remote-p default-directory)
+              (not (fscotto/devcontainer-available-p)))
     (let ((root (fscotto/devcontainer-root)))
-      (cond ((not (fscotto/devcontainer-id root))
+      (cond ((not root)
+             (message "No devcontainer for this Rust project: create it with C-c d n"))
+            ((not (fscotto/devcontainer-id root))
              (message "Rust runs in the devcontainer: start it with C-c d u"))
             ((fscotto/devcontainer-shares-paths-p root)
              (eglot-ensure))
-            (t (message "This devcontainer mounts the project at another path")))))
-   ((executable-find "rust-analyzer")
-    (eglot-ensure))))
+            (t (message "This devcontainer mounts the project at another path"))))))
 
 (defun fscotto/rust-start-servers (root)
   "Start rust-analyzer in the open Rust buffers below ROOT."

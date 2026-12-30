@@ -128,8 +128,8 @@ and Projectile keep working on the local project. Commands from any file of it:
 | `C-c d t` | Open the desktop terminal in it |
 | `C-c d s` / `C-c d r` | Stop it / replace it after a configuration change |
 
-Opening a Rust file never starts a container by itself. Projects without
-`.devcontainer/` use the `rust-analyzer` that `rustup` installs on the host.
+Opening a Rust file never starts a container by itself. The host has no Rust
+toolchain, so a project without `.devcontainer/` only gets syntax highlighting.
 
 The `rust` profile mounts the project at its host path instead of
 `/workspaces/<name>`, because a language server exchanges absolute file names with

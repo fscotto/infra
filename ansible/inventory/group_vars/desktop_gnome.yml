@@ -65,7 +65,6 @@ fedora_desktop_packages:
   - remmina
   - rpi-imager
   - ruff
-  - rustup
   - rsync
   - shfmt
   - seahorse
@@ -83,15 +82,11 @@ fedora_desktop_packages:
   - yt-dlp
   - zstd
 
-# rustup components on top of its default profile. Emacs uses rust-analyzer,
-# which reads the standard library from rust-src.
-desktop_rust_components:
-  - rust-analyzer
-  - rust-src
-
 fedora_removed_packages:
   - evolution
   - evolution-langpacks
+  # The Rust toolchain belongs in project devcontainers, not on the host.
+  - rustup
 
 fedora_nerd_fonts_version: v3.3.0
 fedora_nerd_fonts:

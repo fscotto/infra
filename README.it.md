@@ -536,7 +536,7 @@ prioritizzato è in `AGENTS.md`.
 
 # Composizione della configurazione
 
-Emacs è abilitato sui profili Fedora/GNOME e workstation; la configurazione canonica è distribuita da `dotfiles_common`, con Org in `~/Org/`, template versionati e export PDF/HTML/Markdown/DOCX/ODT. Include anche un supporto minimo a Rust: evidenziazione della sintassi, completamento e diagnostica tramite `rust-analyzer`, che gli host GNOME installano con `rustup`. I progetti con un devcontainer usano invece la toolchain del container (`C-c d`, vedi `docs/project-devcontainers.md`). Per abilitarlo temporaneamente su un altro profilo:
+Emacs è abilitato sui profili Fedora/GNOME e workstation; la configurazione canonica è distribuita da `dotfiles_common`, con Org in `~/Org/`, template versionati e export PDF/HTML/Markdown/DOCX/ODT. Include anche un supporto minimo a Rust: evidenziazione della sintassi, completamento e diagnostica tramite `rust-analyzer`. La toolchain Rust non è installata sull'host: gira nel devcontainer di ogni progetto (`C-c d`, vedi `docs/project-devcontainers.md`). Per abilitarlo temporaneamente su un altro profilo:
 
 ```bash
 ansible-playbook ansible/site.yml --limit <host> --tags emacs -e emacs_enabled=true

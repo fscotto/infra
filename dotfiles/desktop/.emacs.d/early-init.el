@@ -25,15 +25,14 @@
 ;; Startup warnings
 ;;=====================================================================================
 ;; Some distribution packages ship site-start files without a `lexical-binding'
-;; cookie.  Those files cannot be fixed here, so drop the warning that Emacs
-;; delays to the end of startup; later loads still report it.
-(defconst fscotto/startup-suppressed-warning '(files missing-lexbind-cookie))
-(defvar warning-suppress-log-types nil)
-(add-to-list 'warning-suppress-log-types fscotto/startup-suppressed-warning)
-(add-hook 'emacs-startup-hook
-          (lambda ()
-            (setq warning-suppress-log-types
-                  (delete fscotto/startup-suppressed-warning warning-suppress-log-types))))
+;; cookie.  Those files cannot be fixed here and are loaded before this one, so
+;; drop the warnings that Emacs holds back until the end of startup.
+(setq delayed-warnings-list
+      (seq-remove (lambda (warning)
+                    (pcase (car warning)
+                      (`(files missing-lexbind-cookie ,(and (pred stringp) file))
+                       (string-match-p "/site-start\\.d/" file))))
+                  delayed-warnings-list))
 
 ;; A daemon does not delay them: the warnings are already in their buffer, and each
 ;; one left an anonymous function that shows it on the first client frame.  Drop both
@@ -47,6 +46,11 @@
                        (point-min) (point-max))))
     (setq after-make-frame-functions (seq-filter #'symbolp after-make-frame-functions))
     (kill-buffer buffer)))
+
+;; Packages are compiled in the background, each file without the packages it
+;; supports: the result is right but warns about their functions.  The details
+;; stay in *Async-native-compile-log*.
+(setq native-comp-async-report-warnings-errors nil)
 
 ;;=====================================================================================
 ;; Define loader functions

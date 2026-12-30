@@ -44,3 +44,11 @@ ollama_opencode_no_thinking_models:
   - qwen3.5:9b
 # Ollama's default window is too small for an agent such as OpenCode.
 ollama_context_length: 131072
+
+# Syncthing runs as a rootless container. Never pin a version older than the one
+# that last opened the database. Update the tag and digest together.
+syncthing_image: >-
+  docker.io/syncthing/syncthing:2.2.0@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078
+# Folders of the home directory that the container can read and write.
+syncthing_folders:
+  - Org

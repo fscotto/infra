@@ -95,6 +95,11 @@
   ansible.builtin.import_tasks: ollama.yml
   when: (ollama_models | default([])) | length > 0
 
+- name: Configure the Syncthing container
+  tags: [packages, syncthing]
+  ansible.builtin.import_tasks: syncthing.yml
+  when: (syncthing_folders | default([])) | length > 0
+
 - name: Add user to docker group
   tags: [packages]
   ansible.builtin.user:

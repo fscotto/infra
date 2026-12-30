@@ -1,0 +1,34 @@
+# Managed by Ansible.
+[Unit]
+Description=Syncthing file synchronization
+# The unit of the native package uses the same ports and database.
+Conflicts=syncthing.service
+
+[Container]
+ContainerName=syncthing
+Image={{ syncthing_image }}
+# Local discovery does not work behind a container network.
+Network=host
+UserNS=keep-id
+User={{ ansible_facts.getent_passwd[effective_username][1] }}
+Group={{ ansible_facts.getent_passwd[effective_username][2] }}
+# Same paths as on the host, so an existing configuration works unchanged.
+Environment=HOME={{ effective_user_home }}
+Environment=STHOMEDIR={{ packages_fedora_syncthing_home }}
+# Empty: keep the GUI address of the configuration (127.0.0.1) instead of 0.0.0.0.
+Environment=STGUIADDRESS=
+Volume={{ packages_fedora_syncthing_home }}:{{ packages_fedora_syncthing_home }}
+{% for folder in syncthing_folders %}
+Volume={{ effective_user_home }}/{{ folder }}:{{ effective_user_home }}/{{ folder }}
+{% endfor %}
+# Do not relabel personal folders, which other applications use too.
+SecurityLabelDisable=true
+NoNewPrivileges=true
+DropCapability=all
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

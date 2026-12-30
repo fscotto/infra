@@ -6,7 +6,13 @@ ap() {
   (
     cd "$PLAYBOOK_DIR"
 
-    local cmd=(ansible-playbook ansible/site.yml -l "$HOSTNAME" -K)
+    # WSL takes its hostname from Windows, so it may not match the inventory.
+    local target="$HOSTNAME"
+    if [[ $(</proc/sys/kernel/osrelease) == *[Mm]icrosoft* ]]; then
+      target=deadalus
+    fi
+
+    local cmd=(ansible-playbook ansible/site.yml -l "$target" -K)
 
     if [ -n "$1" ]; then
       cmd+=(--tag "$1")

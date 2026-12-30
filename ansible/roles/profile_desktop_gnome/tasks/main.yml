@@ -45,6 +45,21 @@
   loop_control:
     label: "{{ item.dest }}"
 
+- name: Configure the Meld Flatpak
+  tags: [dotfiles, dotfiles:desktop, gnome]
+  community.general.ini_file:
+    path: "{{ user_home }}/.var/app/org.gnome.meld/config/glib-2.0/settings/keyfile"
+    section: org/gnome/meld
+    option: "{{ item.key }}"
+    value: "{{ item.value }}"
+    no_extra_spaces: true
+    mode: "0600"
+  become: true
+  become_user: "{{ username }}"
+  loop: "{{ meld_flatpak_settings | default([]) }}"
+  loop_control:
+    label: "{{ item.key }}"
+
 - name: Configure GNOME gpg-agent for Fedora
   tags: [dotfiles, dotfiles:desktop, git, gnome]
   ansible.builtin.copy:

@@ -788,18 +788,30 @@ iCloud account is already declared: IMAP `imap.mail.me.com:993` over SSL/TLS, SM
 `smtp.mail.me.com:587` over STARTTLS, the identity and folder mapping, one CalDAV
 calendar (`caldav.icloud.com`) and one CardDAV address book (`contacts.icloud.com`).
 
-Before provisioning, the role checks both `~/.thunderbird` and
-`~/.config/thunderbird`, including registered absolute profile paths. If a profile
-already has a configured mail account, it selects that profile without modifying
-its account preferences, passwords, calendars or address books. Registered default
-profiles take priority over other discovered profiles. The active registry keeps
-its other profiles and is backed up before changes, including installation defaults.
+Thunderbird is the `org.mozilla.thunderbird` Flatpak, which reads only
+`~/.var/app/org.mozilla.thunderbird/.thunderbird`. If a profile there already has a
+configured mail account, the role selects it without modifying its account
+preferences, passwords, calendars or address books. The registry keeps its other
+profiles and is backed up before changes, including installation defaults.
 
-Only when no configured account exists does the role create the iCloud profile
-and seed `user.js` without overwriting an existing file. Thunderbird must be closed
-before applying this tag; the playbook never stops it automatically. No profile or
-mail data is deleted or copied. A fresh installation uses `~/.config/thunderbird`;
-an existing legacy `~/.thunderbird` directory is retained.
+If the only configured account belongs to the old RPM (`~/.thunderbird` or
+`~/.config/thunderbird`), the role changes nothing and asks for the migration. After
+the playbook has installed the Flatpak, close Thunderbird and run this once on each
+host, as your user:
+
+```bash
+python3 scripts/migrate_thunderbird_flatpak.py           # shows what it would do
+python3 scripts/migrate_thunderbird_flatpak.py --apply
+```
+
+The script copies the profile and leaves the original untouched. Remove the original
+and the RPM by hand once the Flatpak works. The sandbox sees only `~/Downloads`:
+attachments from other folders go through the file chooser.
+
+Only when no configured account exists anywhere does the role create the iCloud
+profile and seed `user.js` without overwriting an existing file. Thunderbird must be
+closed before applying this tag; the playbook never stops it automatically and never
+deletes or copies mail data.
 
 The address comes from `vault_icloud_email` and the display name from
 `vault_personal_full_name`. The password is deliberately not stored: iCloud mail

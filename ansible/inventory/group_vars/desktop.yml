@@ -62,10 +62,6 @@ desktop_common_dotfiles:
     src: .config/yt-dlp/
     dest: .config/yt-dlp/
     mode: preserve
-  - name: MPV config
-    src: .config/mpv/
-    dest: .config/mpv/
-    mode: preserve
   - name: Bash cargo env fragment
     src: .bashrc.d/08-cargo-env.sh
     dest: .bashrc.d/08-cargo-env.sh
@@ -120,6 +116,10 @@ desktop_common_dotfiles:
     mode: "0600"
 
 desktop_minimal_dotfiles:
+  - name: MPV config
+    src: .config/mpv/
+    dest: .config/mpv/
+    mode: preserve
   - name: Minimal desktop MIME defaults
     src: .config/mimeapps.list
     dest: .config/mimeapps.list

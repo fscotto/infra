@@ -127,6 +127,12 @@ and Projectile keep working on the local project. Commands from any file of it:
 | `C-c d c` | Run a command in it, such as `cargo build`, with clickable errors |
 | `C-c d t` | Open the desktop terminal in it |
 | `C-c d s` / `C-c d r` | Stop it / replace it after a configuration change |
+| `C-c d i` | Show what is installed, running or missing |
+
+While `rust-analyzer` is not connected, the mode line shows the reason next to
+`Rust`: `[no container]`, `[container off]`, `[old container]` (generated before the
+project was mounted at its host path) or `[no container tools]`. Once connected it
+shows `[eglot:PROJECT]`, and completion starts when indexing ends.
 
 Opening a Rust file never starts a container by itself. The host has no Rust
 toolchain, so a project without `.devcontainer/` only gets syntax highlighting.
@@ -135,8 +141,18 @@ The `rust` profile mounts the project at its host path instead of
 `/workspaces/<name>`, because a language server exchanges absolute file names with
 the editor. Rust projects generated earlier need `--force` and `C-c d r`. As the
 path is written in `devcontainer.json`, regenerate after moving the project.
-`M-.` opens the sources that only the container has, such as the standard library,
-through TRAMP.
+
+Once `rust-analyzer` is connected, with the cursor on a name:
+
+| Key | Action |
+| --- | --- |
+| `M-.` | Go to its definition |
+| `M-?` | List the places that use it |
+| `C-c i` | List the implementations of a trait or of a trait method |
+| `M-,` | Go back |
+
+The sources that only the container has, such as the standard library, open
+read-only through TRAMP, and the same keys work in them.
 
 ## Removing toolchains from a host
 

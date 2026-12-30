@@ -139,6 +139,30 @@ With a prefix argument REBUILD, replace the existing container."
                 (fscotto/devcontainer-command root "bash" "-c" command) " ")
      "*devcontainer compile*")))
 
+(defun fscotto/devcontainer-info ()
+  "Show what the current project needs to run in its container, and what is missing."
+  (interactive)
+  (let* ((engine (fscotto/devcontainer-engine))
+         (root (fscotto/devcontainer-root))
+         (id (and engine root (fscotto/devcontainer-id root)))
+         (lines (list (cons "File" (or buffer-file-name default-directory))
+                      (cons "dc" (executable-find "dc"))
+                      (cons "devcontainer" (executable-find "devcontainer"))
+                      (cons "devcontainer-gen" (executable-find "devcontainer-gen"))
+                      (cons "Engine" (and engine (executable-find engine)))
+                      (cons "Project with .devcontainer" root)
+                      (cons "Running container" id)
+                      (cons "Same path in the container"
+                            (and id (fscotto/devcontainer-shares-paths-p root) "yes"))
+                      (cons "rust-analyzer in the container"
+                            (and id (with-temp-buffer
+                                      (call-process engine nil t nil "exec" id
+                                                    "rust-analyzer" "--version")
+                                      (string-trim (buffer-string))))))))
+    (with-help-window "*devcontainer info*"
+      (pcase-dolist (`(,name . ,value) lines)
+        (princ (format "%-32s %s\n" name (or value "MISSING")))))))
+
 (defvar fscotto/devcontainer-map (make-sparse-keymap)
   "Prefix map for development containers.")
 (global-set-key (kbd "C-c d") fscotto/devcontainer-map)
@@ -148,6 +172,7 @@ With a prefix argument REBUILD, replace the existing container."
 (define-key fscotto/devcontainer-map (kbd "s") #'fscotto/devcontainer-stop)
 (define-key fscotto/devcontainer-map (kbd "t") #'fscotto/devcontainer-terminal)
 (define-key fscotto/devcontainer-map (kbd "c") #'fscotto/devcontainer-compile)
+(define-key fscotto/devcontainer-map (kbd "i") #'fscotto/devcontainer-info)
 
 (provide 'tools/devcontainer)
 

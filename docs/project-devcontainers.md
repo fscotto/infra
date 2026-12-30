@@ -127,6 +127,12 @@ and Projectile keep working on the local project. Commands from any file of it:
 | `C-c d c` | Run a command in it, such as `cargo build`, with clickable errors |
 | `C-c d t` | Open the desktop terminal in it |
 | `C-c d s` / `C-c d r` | Stop it / replace it after a configuration change |
+| `C-c d i` | Show what is installed, running or missing |
+
+While `rust-analyzer` is not connected, the mode line shows the reason next to
+`Rust`: `[no container]`, `[container off]`, `[old container]` (generated before the
+project was mounted at its host path) or `[no container tools]`. Once connected it
+shows `[eglot:PROJECT]`, and completion starts when indexing ends.
 
 Opening a Rust file never starts a container by itself. The host has no Rust
 toolchain, so a project without `.devcontainer/` only gets syntax highlighting.

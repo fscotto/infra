@@ -21,6 +21,7 @@
     "C-c d s" "Stop"
     "C-c d t" "Terminal"
     "C-c d c" "Run a command"
+    "C-c d i" "Status"
     "C-c e" "Document export"
     "C-c e p" "Export PDF"
     "C-c e h" "Export HTML"

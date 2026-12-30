@@ -49,6 +49,7 @@
         | map('regex_replace', '/+$', '')
         | reject('match', '^' ~ (effective_user_home | regex_escape) ~ '/('
                  ~ (syncthing_folders | map('regex_escape') | join('|')) ~ ')(/|$)')
+        | map('regex_replace', '^' ~ (effective_user_home | regex_escape) ~ '/', '')
         | list
       }}
 

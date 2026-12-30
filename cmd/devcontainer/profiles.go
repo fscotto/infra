@@ -20,8 +20,8 @@ const (
 )
 
 var profiles = map[string]profile{
-	"c-cpp":  {Image: fedoraImage, Packages: "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope", Extensions: []string{"ms-vscode.cpptools", "ms-vscode.cmake-tools"}},
-	"go":     {Image: fedoraImage, Packages: "golang", Extensions: []string{"golang.go"}},
+	"c-cpp":  {Image: fedoraImage, Packages: "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope clang-tools-extra libasan libubsan", Extensions: []string{"ms-vscode.cpptools", "ms-vscode.cmake-tools"}},
+	"go":     {Image: fedoraImage, Packages: "golang gopls delve golangci-lint", Extensions: []string{"golang.go"}},
 	"rust":   {Image: fedoraImage, Packages: "rust cargo clippy rustfmt rust-analyzer rust-src", Extensions: []string{"rust-lang.rust-analyzer"}, HostPath: true},
 	"python": {Image: fedoraImage, Packages: "python3 python3-pip", Extensions: []string{"ms-python.python", "charliermarsh.ruff"}},
 	"node":   {Image: fedoraImage, Packages: "nodejs npm", Extensions: []string{"esbenp.prettier-vscode"}},

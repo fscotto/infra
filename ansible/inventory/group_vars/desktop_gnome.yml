@@ -12,30 +12,19 @@ cline_desktop_uninstall_enabled: true
 # Fedora Workstation/GNOME desktop applications. Keep this profile separate from
 # workstation_*, which belongs to the WSL development workstation.
 fedora_desktop_packages:
-  # Fedora equivalents of the development/tooling packages previously pulled by
-  # the Void desktop profile.
+  # No compilers, language servers or linters here: they belong in the
+  # devcontainer-gen profiles (cmd/devcontainer/profiles.go).
   - 7zip
   - arm-image-installer
-  - nodejs-bash-language-server
   - bluez
   - bridge-utils
-  - clang-tools-extra
-  - cmake
-  - cscope
-  - ctags
   - croc
-  - delve
   - dnsmasq
   - thunderbird
   - fastfetch
   - poppler-glib
   - poppler-utils
-  - fontconfig-devel
-  - freetype-devel
   - gh
-  - golang
-  - golangci-lint
-  - gopls
   - gnome-shell-extension-appindicator
   - gnome-shell-extension-gsconnect
   - gnome-shell-extension-status-icons
@@ -43,10 +32,6 @@ fedora_desktop_packages:
   - hunspell-it
   - libvirt
   - liberation-fonts
-  - libasan
-  - libubsan
-  - libX11-devel
-  - libXft-devel
   - meld
   - mesa-vulkan-drivers
   - mpv
@@ -64,18 +49,13 @@ fedora_desktop_packages:
   - rclone
   - remmina
   - rpi-imager
-  - ruff
   - rsync
-  - shfmt
   - seahorse
   - syncthing
   - tealdeer
   - terminus-fonts
   - tmux
   - wl-clipboard
-  - ty
-  - uv
-  - valgrind
   - virt-manager
   - virt-install
   - wireplumber

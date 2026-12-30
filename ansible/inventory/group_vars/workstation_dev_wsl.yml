@@ -6,6 +6,8 @@ claude_code_uninstall_enabled: false
 enabled_services:
   - docker
 
+devcontainer_generator_engine: docker
+
 workstation_dev_wsl_packages:
   - buildah
   - gh

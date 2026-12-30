@@ -332,50 +332,54 @@ set foldnestmax=3
 " ----------------------------------------------------------
 " Tags (ctags)
 " ----------------------------------------------------------
+" DISABLED: ctags is not on the hosts, only in the C devcontainers.
+" Uncomment this section to use it again.
 
-set tags=./tags;,tags;
-
-if filereadable(expand('~/.tags'))
-  set tags+=~/.tags
-endif
-
-nnoremap <silent> <leader>t  :tag <C-R><C-W><CR>
-nnoremap <silent> <leader>pt :ptag <C-R><C-W><CR>
-nnoremap <silent> <leader>po :popen<CR>
-nnoremap <silent> <leader>pc :pclose<CR>
+" set tags=./tags;,tags;
+"
+" if filereadable(expand('~/.tags'))
+"   set tags+=~/.tags
+" endif
+"
+" nnoremap <silent> <leader>t  :tag <C-R><C-W><CR>
+" nnoremap <silent> <leader>pt :ptag <C-R><C-W><CR>
+" nnoremap <silent> <leader>po :popen<CR>
+" nnoremap <silent> <leader>pc :pclose<CR>
 
 " ----------------------------------------------------------
 " cscope (essential for kernel navigation)
 " ----------------------------------------------------------
+" DISABLED: cscope is not on the hosts, only in the C devcontainers.
+" Uncomment this section to use it again.
 
-if has("cscope")
-  set cscopetag       " use cscope for :tag and <C-]>
-  set cscoperelative  " use cscope.out location as prefix
-  set cscopeverbose
-
-  " Auto-load cscope.out walking up the directory tree
-  function! s:LoadCscope() abort
-    let l:db=findfile("cscope.out", ".;")
-    if !empty(l:db)
-      let l:path=strpart(l:db, 0, match(l:db, "/cscope.out$"))
-      if empty(l:path) | let l:path="." | endif
-      silent! execute "cs add " . l:db . " " . l:path
-    endif
-  endfunction
-  autocmd BufEnter /* call s:LoadCscope()
-
-  " cscope query mappings
-  " s: symbol   g: definition   d: called-by   c: callers
-  " t: text      e: egrep        f: file         i: #includes
-  nnoremap <silent> <leader>cs :cs find s <C-R>=expand("<cword>")<CR><CR>
-  nnoremap <silent> <leader>cg :cs find g <C-R>=expand("<cword>")<CR><CR>
-  nnoremap <silent> <leader>cd :cs find d <C-R>=expand("<cword>")<CR><CR>
-  nnoremap <silent> <leader>cc :cs find c <C-R>=expand("<cword>")<CR><CR>
-  nnoremap <silent> <leader>ct :cs find t <C-R>=expand("<cword>")<CR><CR>
-  nnoremap <silent> <leader>ce :cs find e <C-R>=expand("<cword>")<CR><CR>
-  nnoremap <silent> <leader>cf :cs find f <C-R>=expand("<cfile>")<CR><CR>
-  nnoremap <silent> <leader>ci :cs find i <C-R>=expand("<cfile>")<CR><CR>
-endif
+" if has("cscope")
+"   set cscopetag       " use cscope for :tag and <C-]>
+"   set cscoperelative  " use cscope.out location as prefix
+"   set cscopeverbose
+"
+"   " Auto-load cscope.out walking up the directory tree
+"   function! s:LoadCscope() abort
+"     let l:db=findfile("cscope.out", ".;")
+"     if !empty(l:db)
+"       let l:path=strpart(l:db, 0, match(l:db, "/cscope.out$"))
+"       if empty(l:path) | let l:path="." | endif
+"       silent! execute "cs add " . l:db . " " . l:path
+"     endif
+"   endfunction
+"   autocmd BufEnter /* call s:LoadCscope()
+"
+"   " cscope query mappings
+"   " s: symbol   g: definition   d: called-by   c: callers
+"   " t: text      e: egrep        f: file         i: #includes
+"   nnoremap <silent> <leader>cs :cs find s <C-R>=expand("<cword>")<CR><CR>
+"   nnoremap <silent> <leader>cg :cs find g <C-R>=expand("<cword>")<CR><CR>
+"   nnoremap <silent> <leader>cd :cs find d <C-R>=expand("<cword>")<CR><CR>
+"   nnoremap <silent> <leader>cc :cs find c <C-R>=expand("<cword>")<CR><CR>
+"   nnoremap <silent> <leader>ct :cs find t <C-R>=expand("<cword>")<CR><CR>
+"   nnoremap <silent> <leader>ce :cs find e <C-R>=expand("<cword>")<CR><CR>
+"   nnoremap <silent> <leader>cf :cs find f <C-R>=expand("<cfile>")<CR><CR>
+"   nnoremap <silent> <leader>ci :cs find i <C-R>=expand("<cfile>")<CR><CR>
+" endif
 
 " ----------------------------------------------------------
 " Man page (K over word)
@@ -395,21 +399,23 @@ nnoremap <silent> K :call <SID>Man()<CR>
 " ----------------------------------------------------------
 " ClangFormat
 " ----------------------------------------------------------
+" DISABLED: clang-format is not on the hosts, only in the C devcontainers.
+" Uncomment this section to use it again.
 
-function! s:ClangFormatRange(line1, line2) abort
-  if !executable("clang-format")
-    echohl WarningMsg | echo "clang-format not found in PATH" | echohl None
-    return
-  endif
-  let l:view=winsaveview()
-  silent execute a:line1 . "," . a:line2 . "!clang-format"
-  call winrestview(l:view)
-endfunction
-
-command! -range=% ClangFormat call <SID>ClangFormatRange(<line1>, <line2>)
-
-nnoremap <silent> <leader>cf :ClangFormat<CR>
-xnoremap <silent> <leader>cf :ClangFormat<CR>
+" function! s:ClangFormatRange(line1, line2) abort
+"   if !executable("clang-format")
+"     echohl WarningMsg | echo "clang-format not found in PATH" | echohl None
+"     return
+"   endif
+"   let l:view=winsaveview()
+"   silent execute a:line1 . "," . a:line2 . "!clang-format"
+"   call winrestview(l:view)
+" endfunction
+"
+" command! -range=% ClangFormat call <SID>ClangFormatRange(<line1>, <line2>)
+"
+" nnoremap <silent> <leader>cf :ClangFormat<CR>
+" xnoremap <silent> <leader>cf :ClangFormat<CR>
 
 " ----------------------------------------------------------
 " Project root detection
@@ -431,16 +437,18 @@ function! s:FindProjectRoot() abort
 endfunction
 
 " ----------------------------------------------------------
-" Smart build (ninja > cmake > make)
+" Smart build (make)
 " ----------------------------------------------------------
 
 function! s:SmartMake() abort
   let l:root=s:FindProjectRoot()
-  if filereadable(l:root . "/build.ninja")
-    let &makeprg="ninja -C " . fnameescape(l:root)
-  elseif filereadable(l:root . "/CMakeLists.txt")
-    let &makeprg="cmake --build build"
-  elseif filereadable(l:root . "/Makefile")
+  " DISABLED: ninja and cmake are not on the hosts. To restore them, uncomment
+  " these branches and turn the next "if" back into "elseif".
+"   if filereadable(l:root . "/build.ninja")
+"     let &makeprg="ninja -C " . fnameescape(l:root)
+"   elseif filereadable(l:root . "/CMakeLists.txt")
+"     let &makeprg="cmake --build build"
+  if filereadable(l:root . "/Makefile")
     let &makeprg="make -C " . fnameescape(l:root)
   else
     let &makeprg="make"
@@ -459,21 +467,23 @@ nnoremap <silent> <leader>m :Make<CR>
 
 function! s:Run() abort
   write
-  if &filetype=="c"
-    let l:src=expand("%")
-    let l:exe=expand("%:r")
-    let l:saved=&makeprg
-    execute "set makeprg=cc\\ -std=c11\\ -Wall\\ -Wextra\\ -g\\ "
-      \ . fnameescape(l:src) . "\\ -o\\ " . fnameescape(l:exe)
-    silent make!
-    let &makeprg=l:saved
-    " Run only if no errors
-    if empty(filter(getqflist(), 'v:val.valid'))
-      execute "!" . fnameescape(l:exe)
-    else
-      copen
-    endif
-  elseif &filetype=="python"
+  " DISABLED: C needs the compiler of the project's devcontainer. To restore it,
+  " uncomment this branch and turn the next "if" back into "elseif".
+"   if &filetype=="c"
+"     let l:src=expand("%")
+"     let l:exe=expand("%:r")
+"     let l:saved=&makeprg
+"     execute "set makeprg=cc\\ -std=c11\\ -Wall\\ -Wextra\\ -g\\ "
+"       \ . fnameescape(l:src) . "\\ -o\\ " . fnameescape(l:exe)
+"     silent make!
+"     let &makeprg=l:saved
+"     " Run only if no errors
+"     if empty(filter(getqflist(), 'v:val.valid'))
+"       execute "!" . fnameescape(l:exe)
+"     else
+"       copen
+"     endif
+  if &filetype=="python"
     execute "!python3 " . fnameescape(expand("%"))
   elseif &filetype=="sh"
     execute "!sh " . fnameescape(expand("%"))

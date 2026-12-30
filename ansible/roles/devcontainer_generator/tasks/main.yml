@@ -1,10 +1,4 @@
 ---
-- name: Install Go compiler for the devcontainer generator
-  ansible.builtin.dnf:
-    name: golang
-    state: present
-  when: devcontainer_generator_install_go | bool
-
 - name: Ensure devcontainer generator directories exist
   ansible.builtin.file:
     path: "{{ item }}"
@@ -15,6 +9,8 @@
   loop:
     - "{{ user_home }}/.local/bin"
     - "{{ devcontainer_generator_build_dir }}"
+    # Docker would create a missing bind-mount source as root.
+    - "{{ devcontainer_generator_build_dir }}/go-cache"
 
 - name: Copy devcontainer generator sources
   ansible.builtin.copy:
@@ -24,25 +20,44 @@
     group: "{{ user_group }}"
     mode: preserve
 
-- name: Build devcontainer generator for the target host
+- name: Resolve the devcontainer generator user IDs
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ username }}"
+
+# Root in a rootless Podman container is the user on the host. The Docker daemon
+# is rootful, so the container needs the IDs of the user explicitly.
+- name: Build devcontainer generator in a Go container
   ansible.builtin.command:
-    argv:
-      - "{{ devcontainer_generator_go_binary }}"
-      - build
-      - -trimpath
-      - -buildvcs=false
-      - -o
-      - "{{ devcontainer_generator_build_dir }}/{{ devcontainer_generator_install_name }}"
-      - .
-    chdir: "{{ devcontainer_generator_build_dir }}/src"
+    argv: >-
+      {{
+        [
+          devcontainer_generator_engine, 'run', '--rm', '--network=none',
+          '--security-opt=label=disable',
+          '--volume=' ~ devcontainer_generator_build_dir ~ ':/build',
+          '--workdir=/build/src',
+          '--env=CGO_ENABLED=0',
+          '--env=GOCACHE=/build/go-cache',
+          '--env=GOPATH=/tmp/go',
+          '--env=GOPROXY=off',
+          '--env=GOTOOLCHAIN=local'
+        ]
+        + (
+            ['--user=' ~ ansible_facts.getent_passwd[username][1]
+             ~ ':' ~ ansible_facts.getent_passwd[username][2]]
+            if devcontainer_generator_engine == 'docker'
+            else []
+          )
+        + [
+            devcontainer_generator_go_image, 'go', 'build', '-trimpath',
+            '-buildvcs=false', '-o', '/build/' ~ devcontainer_generator_install_name, '.'
+          ]
+      }}
+    chdir: "{{ devcontainer_generator_build_dir }}"
   become: true
-  become_user: "{{ username }}"
+  become_user: "{{ 'root' if devcontainer_generator_engine == 'docker' else username }}"
   environment:
-    GOCACHE: "{{ devcontainer_generator_build_dir }}/go-cache"
-    GOTOOLCHAIN: local
-    GOPROXY: "off"
-    GOSUMDB: "off"
-    CGO_ENABLED: "0"
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[username][1] }}"
   # Compilation refreshes a cached artifact; copy below reports installation changes.
   changed_when: false
   when: not ansible_check_mode

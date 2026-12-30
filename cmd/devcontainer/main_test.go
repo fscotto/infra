@@ -187,12 +187,19 @@ func TestLanguageToolchains(t *testing.T) {
 	if !strings.Contains(dockerfile, "hugo golang nodejs npm") || !strings.Contains(dockerfile, "npm install --global --no-audit --no-fund sass") {
 		t.Fatal("hugo tooling must come from the distro with the Dart Sass CLI")
 	}
+	target, err = generate(project, "go", home, nil, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(t, filepath.Join(target, "Dockerfile")), "golang gopls delve golangci-lint") {
+		t.Fatal("the go profile must carry the language server, debugger and linter")
+	}
 	target, err = generate(project, "c-cpp", home, nil, nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	dockerfile = read(t, filepath.Join(target, "Dockerfile"))
-	if !strings.Contains(dockerfile, "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope") || strings.Contains(dockerfile, "universal-ctags") {
+	if !strings.Contains(dockerfile, "gcc gcc-c++ make clang clangd cmake gdb valgrind ctags cscope clang-tools-extra libasan libubsan") || strings.Contains(dockerfile, "universal-ctags") {
 		t.Fatal("the c-cpp toolchain must use Fedora package names")
 	}
 }

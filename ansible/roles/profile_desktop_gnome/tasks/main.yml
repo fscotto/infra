@@ -313,6 +313,7 @@
 - name: Configure native VS Code
   tags: [vscode]
   ansible.builtin.import_tasks: vscode.yml
+  when: vscode_enabled | default(false) | bool
 
 - name: Pin Cline Desktop in GNOME
   tags: [cline_desktop]

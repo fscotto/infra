@@ -231,7 +231,8 @@ explicitly or injected by the deployed `dc` wrapper
 install `podman-docker` where docker-ce provides the real Docker CLI
 (deadalus). Generation alone does not configure the engine; the `desktop_gnome`
 profile deploys `dev.containers.dockerPath: podman` with its managed VS Code
-settings, while compatible
+settings only when `vscode_enabled` is true (it is false: on `ikaros` and `nymph`
+use `dc` and Emacs instead), while compatible
 rootless/UID configuration and SELinux bind-mount access must be validated on the
 Fedora target host. Do not recursively relabel the personal home.
 No engine socket is mounted inside these containers by default; add access only

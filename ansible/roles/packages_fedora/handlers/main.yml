@@ -10,3 +10,15 @@
     state: restarted
     daemon_reload: true
   when: not ansible_check_mode
+
+- name: Restart Syncthing
+  become: true
+  become_user: "{{ effective_username }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[effective_username][1] }}"
+  ansible.builtin.systemd:
+    name: syncthing-container.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode

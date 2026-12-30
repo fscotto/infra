@@ -1,0 +1,116 @@
+---
+- name: Resolve the Syncthing user ID
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ effective_username }}"
+
+- name: Look for an existing Syncthing configuration
+  ansible.builtin.stat:
+    path: "{{ effective_user_home }}/{{ item }}/config.xml"
+  loop:
+    - .config/syncthing
+    - .local/state/syncthing
+  register: packages_fedora_syncthing_configs
+
+# Same order as Syncthing: the legacy directory wins when it has a configuration.
+- name: Select the Syncthing configuration directory
+  ansible.builtin.set_fact:
+    packages_fedora_syncthing_home: >-
+      {{ effective_user_home }}/{{
+        packages_fedora_syncthing_configs.results
+        | selectattr('stat.exists')
+        | map(attribute='item')
+        | first
+        | default('.local/state/syncthing')
+      }}
+
+- name: Read the existing Syncthing configuration
+  ansible.builtin.slurp:
+    src: "{{ packages_fedora_syncthing_home }}/config.xml"
+  register: packages_fedora_syncthing_config
+  no_log: true
+  when: packages_fedora_syncthing_configs.results | selectattr('stat.exists') | length > 0
+
+# A folder that is not mounted would stop synchronizing. The entry with an empty
+# id holds the defaults for new folders.
+- name: Require every configured Syncthing folder to be mounted
+  ansible.builtin.assert:
+    that: packages_fedora_syncthing_missing | length == 0
+    fail_msg: >-
+      Add these folders, relative to the home directory, to syncthing_folders:
+      {{ packages_fedora_syncthing_missing | join(', ') }}
+    quiet: true
+  vars:
+    packages_fedora_syncthing_missing: >-
+      {{
+        packages_fedora_syncthing_config.content | default('') | b64decode
+        | regex_findall('<folder id="[^"]+"[^>]* path="([^"]+)"')
+        | map('regex_replace', '^~(?=/|$)', effective_user_home)
+        | map('regex_replace', '/+$', '')
+        | reject('match', '^' ~ (effective_user_home | regex_escape) ~ '/('
+                 ~ (syncthing_folders | map('regex_escape') | join('|')) ~ ')(/|$)')
+        | list
+      }}
+
+- name: Check for the Syncthing Quadlet
+  ansible.builtin.stat:
+    path: "{{ effective_user_home }}/.config/containers/systemd/syncthing-container.container"
+  register: packages_fedora_syncthing_quadlet
+
+- name: Check whether the native Syncthing is running
+  ansible.builtin.command:
+    argv: [pgrep, -u, "{{ effective_username }}", -x, syncthing]
+  register: packages_fedora_syncthing_running
+  changed_when: false
+  failed_when: packages_fedora_syncthing_running.rc not in [0, 1]
+  check_mode: false
+  when: not packages_fedora_syncthing_quadlet.stat.exists
+
+- name: Explain how to switch from the native Syncthing
+  ansible.builtin.debug:
+    msg: >-
+      Syncthing is running outside the container, which was not installed. Stop it
+      with: systemctl --user disable --now syncthing.service
+      Then run the playbook again with the syncthing tag.
+  when: packages_fedora_syncthing_running.rc | default(1) == 0
+
+- name: Manage the rootless Syncthing container
+  become: true
+  become_user: "{{ effective_username }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[effective_username][1] }}"
+  when: packages_fedora_syncthing_running.rc | default(1) == 1
+  block:
+    # No mode: directories that already exist keep their permissions.
+    - name: Ensure the Syncthing directories exist  # noqa: risky-file-permissions
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop: >-
+        {{
+          [effective_user_home ~ '/.config/containers/systemd', packages_fedora_syncthing_home]
+          + (syncthing_folders | map('regex_replace', '^', effective_user_home ~ '/') | list)
+        }}
+
+    - name: Pull the pinned Syncthing image
+      containers.podman.podman_image:
+        name: "{{ syncthing_image }}"
+
+    - name: Install the Syncthing Quadlet
+      ansible.builtin.template:
+        src: syncthing-container.container.j2
+        dest: "{{ effective_user_home }}/.config/containers/systemd/syncthing-container.container"
+        mode: "0644"
+      notify: Restart Syncthing
+
+    # Restart now, for the same reason as Ollama.
+    - name: Apply pending Syncthing restart
+      ansible.builtin.meta: flush_handlers
+
+    - name: Start the Syncthing service
+      ansible.builtin.systemd:
+        name: syncthing-container.service
+        scope: user
+        state: started
+        daemon_reload: true
+      when: not ansible_check_mode

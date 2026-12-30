@@ -842,6 +842,25 @@ clients at the same time on the same folder. The "Launch on startup" setting has
 effect: `~/.config/autostart/Nextcloud.desktop` starts the client. Files (Nautilus)
 shows no synchronization icons with the Flatpak.
 
+### Syncthing on Fedora
+
+On `ikaros` and `nymph` Syncthing is the rootless `syncthing-container.service` Quadlet
+(tag `syncthing`). It uses the configuration directory of the native package, so the
+device identity, the paired devices and the folders stay the same. It sees only that
+directory and the folders in `syncthing_folders`, relative to the home directory. The
+playbook stops if the configuration has a folder outside that list.
+
+To switch from the RPM, stop the native service once on each host, then run the tag:
+
+```bash
+systemctl --user disable --now syncthing.service
+ansible-playbook ansible/site.yml --limit ikaros --tags syncthing -K
+systemctl --user status syncthing-container.service
+```
+
+While the native Syncthing runs, the playbook leaves it alone and installs nothing.
+The GUI stays at `http://127.0.0.1:8384`. Remove the RPM by hand afterwards.
+
 ## Main roles
 
 | Role | What it does |

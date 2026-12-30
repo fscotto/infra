@@ -43,7 +43,6 @@ fedora_desktop_packages:
   - qemu-tools
   - rclone
   - rsync
-  - syncthing
   - tealdeer
   - terminus-fonts
   - tmux
@@ -92,6 +91,11 @@ desktop_gnome_dotfiles:
     src: .config/autostart/Nextcloud.desktop
     dest: .config/autostart/Nextcloud.desktop
     mode: "0644"
+  # Same file name as in the native package, which this one replaces.
+  - name: Syncthing web UI launcher
+    src: .local/share/applications/
+    dest: .local/share/applications/
+    mode: preserve
   - name: mpv Flatpak config
     src: .config/mpv/
     dest: .var/app/io.mpv.Mpv/config/mpv/
@@ -403,7 +407,7 @@ gnome_gsettings_settings:
   - schema: org.gnome.shell
     key: app-picker-layout
     value: >-
-      [{'System': <{'position': <0>}>, 'Utilities': <{'position': <1>}>, 'org.fedoraproject.MediaWriter.desktop': <{'position': <2>}>, 'org.gnome.Contacts.desktop': <{'position': <3>}>, 'org.gnome.Calendar.desktop': <{'position': <4>}>, 'org.gnome.Calculator.desktop': <{'position': <5>}>, 'org.gnome.Weather.desktop': <{'position': <6>}>, 'org.gnome.clocks.desktop': <{'position': <7>}>, 'org.gnome.Maps.desktop': <{'position': <8>}>, 'org.gnome.SimpleScan.desktop': <{'position': <9>}>, 'org.gnome.TextEditor.desktop': <{'position': <10>}>, 'org.gnome.Settings.desktop': <{'position': <11>}>, 'org.gnome.Boxes.desktop': <{'position': <12>}>, 'org.gnome.Showtime.desktop': <{'position': <13>}>, 'org.gnome.Snapshot.desktop': <{'position': <14>}>, 'org.gnome.Characters.desktop': <{'position': <15>}>, 'org.gnome.Tour.desktop': <{'position': <16>}>, 'org.gnome.Yelp.desktop': <{'position': <17>}>, 'org.gnome.Software.desktop': <{'position': <18>}>, 'be.alexandervanhee.gradia.desktop': <{'position': <19>}>, 'com.github.jeromerobert.pdfarranger.desktop': <{'position': <20>}>, 'org.onlyoffice.desktopeditors.desktop': <{'position': <21>}>, 'org.gnome.meld.desktop': <{'position': <22>}>, 'com.mattjakeman.ExtensionManager.desktop': <{'position': <23>}>}, {'org.raspberrypi.rpi-imager.desktop': <{'position': <0>}>, 'com.nextcloud.desktopclient.nextcloud.desktop': <{'position': <1>}>, 'syncthing-start.desktop': <{'position': <2>}>, 'syncthing-ui.desktop': <{'position': <3>}>, 'emacs.desktop': <{'position': <4>}>, 'emacs-client.desktop': <{'position': <5>}>, 'chatgpt.desktop': <{'position': <6>}>, 'org.gnome.gitlab.somas.Apostrophe.desktop': <{'position': <7>}>, 'io.mpv.Mpv.desktop': <{'position': <8>}>, 'htop.desktop': <{'position': <9>}>, 'ai-media-facefusion.desktop': <{'position': <10>}>, 'ai-media-rvc.desktop': <{'position': <11>}>}]
+      [{'System': <{'position': <0>}>, 'Utilities': <{'position': <1>}>, 'org.fedoraproject.MediaWriter.desktop': <{'position': <2>}>, 'org.gnome.Contacts.desktop': <{'position': <3>}>, 'org.gnome.Calendar.desktop': <{'position': <4>}>, 'org.gnome.Calculator.desktop': <{'position': <5>}>, 'org.gnome.Weather.desktop': <{'position': <6>}>, 'org.gnome.clocks.desktop': <{'position': <7>}>, 'org.gnome.Maps.desktop': <{'position': <8>}>, 'org.gnome.SimpleScan.desktop': <{'position': <9>}>, 'org.gnome.TextEditor.desktop': <{'position': <10>}>, 'org.gnome.Settings.desktop': <{'position': <11>}>, 'org.gnome.Boxes.desktop': <{'position': <12>}>, 'org.gnome.Showtime.desktop': <{'position': <13>}>, 'org.gnome.Snapshot.desktop': <{'position': <14>}>, 'org.gnome.Characters.desktop': <{'position': <15>}>, 'org.gnome.Tour.desktop': <{'position': <16>}>, 'org.gnome.Yelp.desktop': <{'position': <17>}>, 'org.gnome.Software.desktop': <{'position': <18>}>, 'be.alexandervanhee.gradia.desktop': <{'position': <19>}>, 'com.github.jeromerobert.pdfarranger.desktop': <{'position': <20>}>, 'org.onlyoffice.desktopeditors.desktop': <{'position': <21>}>, 'org.gnome.meld.desktop': <{'position': <22>}>, 'com.mattjakeman.ExtensionManager.desktop': <{'position': <23>}>}, {'org.raspberrypi.rpi-imager.desktop': <{'position': <0>}>, 'com.nextcloud.desktopclient.nextcloud.desktop': <{'position': <1>}>, 'syncthing-ui.desktop': <{'position': <2>}>, 'emacs.desktop': <{'position': <3>}>, 'emacs-client.desktop': <{'position': <4>}>, 'chatgpt.desktop': <{'position': <5>}>, 'org.gnome.gitlab.somas.Apostrophe.desktop': <{'position': <6>}>, 'io.mpv.Mpv.desktop': <{'position': <7>}>, 'htop.desktop': <{'position': <8>}>, 'ai-media-facefusion.desktop': <{'position': <9>}>, 'ai-media-rvc.desktop': <{'position': <10>}>}]
   - schema: org.gnome.shell
     key: disabled-extensions
     value: >-

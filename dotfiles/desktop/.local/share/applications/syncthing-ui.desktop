@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Syncthing Web UI
+GenericName=File synchronization UI
+Comment=Opens the Syncthing GUI in the default browser
+Exec=xdg-open http://127.0.0.1:8384/
+Icon=folder-remote
+Terminal=false
+Type=Application
+Categories=Network;FileTransfer;P2P;

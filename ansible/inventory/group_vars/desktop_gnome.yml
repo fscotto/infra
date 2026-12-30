@@ -32,7 +32,6 @@ fedora_desktop_packages:
   - libvirt
   - liberation-fonts
   - mesa-vulkan-drivers
-  - nextcloud-client
   - openssh-clients
   - pinentry-gnome3
   - plocate
@@ -44,7 +43,6 @@ fedora_desktop_packages:
   - qemu-tools
   - rclone
   - rsync
-  - seahorse
   - syncthing
   - tealdeer
   - terminus-fonts
@@ -73,11 +71,13 @@ fedora_flatpak_packages:
   - com.bitwarden.desktop
   - com.github.jeromerobert.pdfarranger
   - com.mattjakeman.ExtensionManager
+  - com.nextcloud.desktopclient.nextcloud
   - com.spotify.Client
   - io.mpv.Mpv
   - io.podman_desktop.PodmanDesktop
   - org.gnome.gitlab.somas.Apostrophe
   - org.gnome.meld
+  - org.gnome.seahorse.Application
   - org.mozilla.thunderbird
   - org.onlyoffice.desktopeditors
   - org.raspberrypi.rpi-imager
@@ -85,8 +85,8 @@ fedora_flatpak_packages:
 
 # GNOME-only dotfiles. Kept out of desktop_common_dotfiles so the Void desktops
 # do not receive XDG autostart entries for applications they do not install.
-# Nextcloud desktop is the `nextcloud-client` package in fedora_desktop_packages;
-# this entry matches what the client itself writes when "Launch on startup" is on.
+# The Nextcloud Flatpak writes its own "Launch on startup" entry inside the sandbox,
+# where the session never reads it, so this entry starts the client instead.
 desktop_gnome_dotfiles:
   - name: Nextcloud autostart entry
     src: .config/autostart/Nextcloud.desktop

@@ -824,6 +824,24 @@ ansible-playbook ansible/site.yml --limit ikaros --tags thunderbird --check --di
 ansible-playbook ansible/site.yml --limit ikaros --tags thunderbird -K
 ```
 
+### Nextcloud client on Fedora
+
+Nextcloud is the `com.nextcloud.desktopclient.nextcloud` Flatpak. The playbook installs
+it and its autostart entry, but does not configure the account. To move from the RPM,
+quit the old client from its tray icon, then copy its configuration once on each host:
+
+```bash
+mkdir -p ~/.var/app/com.nextcloud.desktopclient.nextcloud/config
+cp -a ~/.config/Nextcloud ~/.var/app/com.nextcloud.desktopclient.nextcloud/config/
+flatpak run com.nextcloud.desktopclient.nextcloud
+```
+
+The synchronized folders stay where they are. The client can ask to log in again,
+because the sandbox can keep its credentials in a separate store. Never run the two
+clients at the same time on the same folder. The "Launch on startup" setting has no
+effect: `~/.config/autostart/Nextcloud.desktop` starts the client. Files (Nautilus)
+shows no synchronization icons with the Flatpak.
+
 ## Main roles
 
 | Role | What it does |

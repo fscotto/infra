@@ -207,7 +207,6 @@ profile_packages:
   - qemu-firmware
   - qemu-img
   - qemu-tools
-  - remmina
   - ripgrep
   - rustup
   - rsync

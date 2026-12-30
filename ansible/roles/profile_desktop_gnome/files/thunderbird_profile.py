@@ -57,15 +57,17 @@ def render(registry):
     return output.getvalue()
 
 
-def plan(home, profile_dir, profile_name):
-    home = Path(home)
-    # A legacy directory takes precedence over the XDG registry on this build.
-    roots = [home / '.thunderbird', home / '.config/thunderbird']
-    root = next((p for p in roots if p.exists()), roots[1])
-    registries = {p: read_ini(p / 'profiles.ini') for p in roots}
+FLATPAK_ROOT = '.var/app/org.mozilla.thunderbird/.thunderbird'
+# Locations of the native package. The Flatpak cannot read them.
+NATIVE_ROOTS = ['.thunderbird', '.config/thunderbird']
+
+
+def find_account(roots):
+    """Return the configured profile to use, preferring registered defaults."""
+    root = next((p for p in roots if p.exists()), roots[-1])
     candidates = []
-    install_ids = set()
-    for base, registry in registries.items():
+    for base in roots:
+        registry = read_ini(base / 'profiles.ini')
         installs = read_ini(base / 'installs.ini')
         defaults = {registry.get(s, 'Default', fallback='')
                     for s in registry.sections() if s.startswith('Install')}
@@ -78,17 +80,25 @@ def plan(home, profile_dir, profile_name):
             if has_account(path):
                 candidates.append((registry.get(section, 'Path') not in defaults,
                                    base != root, str(path), path))
-        # Reuse installation associations, including those in the other root.
-        install_ids.update(s[7:] for s in registry.sections() if s.startswith('Install'))
-        install_ids.update(installs.sections())
         # Also find unregistered profiles, without following arbitrary subtrees.
         if base.exists():
             for child in sorted(base.iterdir()):
                 if child.is_dir() and has_account(child):
                     candidates.append((True, base != root, str(child.resolve()), child.resolve()))
-    existing = bool(candidates)
-    selected = min(candidates)[3] if existing else root / profile_dir
+    return min(candidates)[3] if candidates else None
+
+
+def find_native_account(home):
+    return find_account([Path(home) / p for p in NATIVE_ROOTS])
+
+
+def plan(home, profile_dir, profile_name):
+    root = (Path(home) / FLATPAK_ROOT).resolve()
+    selected = find_account([root])
+    existing = selected is not None
+    native = None if existing else find_native_account(home)
     if not existing:
+        selected = root / profile_dir
         number = 0
         while selected.exists():
             bootstrap = selected / 'user.js'
@@ -97,7 +107,10 @@ def plan(home, profile_dir, profile_name):
                 break
             number += 1
             selected = root / (profile_dir + '-' + str(number))
-    registry = registries[root]
+    registry = read_ini(root / 'profiles.ini')
+    installs = read_ini(root / 'installs.ini')
+    install_ids = {s[7:] for s in registry.sections() if s.startswith('Install')}
+    install_ids.update(installs.sections())
     section = next((s for s in registry.sections()
                     if re.fullmatch(r'Profile\d+', s)
                     and profile_path(root, registry, s) == selected), None)
@@ -108,8 +121,9 @@ def plan(home, profile_dir, profile_name):
         section = 'Profile' + str(number)
         registry.add_section(section)
         registry.set(section, 'Name', profile_name if not existing else selected.name)
-        registry.set(section, 'IsRelative', '0')
-        registry.set(section, 'Path', str(selected))
+        inside = selected.is_relative_to(root)
+        registry.set(section, 'IsRelative', '1' if inside else '0')
+        registry.set(section, 'Path', str(selected.relative_to(root) if inside else selected))
     for other in registry.sections():
         if re.fullmatch(r'Profile\d+', other):
             registry.remove_option(other, 'Default')
@@ -119,17 +133,12 @@ def plan(home, profile_dir, profile_name):
     registry.set('General', 'StartWithLastProfile', '1')
     registry.set('General', 'Version', '2')
     value = registry.get(section, 'Path')
-    installs = read_ini(root / 'installs.ini')
     for install in sorted(install_ids):
         # Do not redirect a separate installation with another configured account.
-        defaults = []
-        for base, source in registries.items():
-            default = source.get('Install' + install, 'Default', fallback='')
-            if not default:
-                default = read_ini(base / 'installs.ini').get(install, 'Default', fallback='')
-            if default:
-                defaults.append((base / default).resolve())
-        if any(p != selected and has_account(p) for p in defaults):
+        defaults = [registry.get('Install' + install, 'Default', fallback=''),
+                    installs.get(install, 'Default', fallback='')]
+        paths = [(root / d).resolve() for d in defaults if d]
+        if any(p != selected and has_account(p) for p in paths):
             continue
         for target, name in ((registry, 'Install' + install), (installs, install)):
             if not target.has_section(name):
@@ -137,6 +146,7 @@ def plan(home, profile_dir, profile_name):
             target.set(name, 'Default', value)
             target.set(name, 'Locked', '1')
     return dict(root=str(root), profile=str(selected), existing_account=existing,
+                native_profile=str(native) if native else None,
                 profiles_ini=render(registry), installs_ini=render(installs))
 
 

@@ -85,8 +85,6 @@ fedora_desktop_packages:
 fedora_removed_packages:
   - evolution
   - evolution-langpacks
-  # The Rust toolchain belongs in project devcontainers, not on the host.
-  - rustup
 
 fedora_nerd_fonts_version: v3.3.0
 fedora_nerd_fonts:

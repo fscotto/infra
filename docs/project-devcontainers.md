@@ -138,6 +138,19 @@ path is written in `devcontainer.json`, regenerate after moving the project.
 `M-.` opens the sources that only the container has, such as the standard library,
 through TRAMP.
 
+## Removing toolchains from a host
+
+The playbook does not remove development tools. `scripts/remove-dev-tools.sh` does,
+by group (`rust`, `go`, `c-cpp`, `python`, `shell` or `all`):
+
+```sh
+scripts/remove-dev-tools.sh rust           # list what is installed
+scripts/remove-dev-tools.sh --apply rust   # remove it, with confirmation
+```
+
+Only Rust has left the host package lists so far: the playbook installs the
+packages of the other groups again on its next run.
+
 ## Shared Git and agents
 
 Like the ecaas/cdp model, executables run inside the container and personal

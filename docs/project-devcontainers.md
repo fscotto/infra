@@ -141,8 +141,18 @@ The `rust` profile mounts the project at its host path instead of
 `/workspaces/<name>`, because a language server exchanges absolute file names with
 the editor. Rust projects generated earlier need `--force` and `C-c d r`. As the
 path is written in `devcontainer.json`, regenerate after moving the project.
-`M-.` opens the sources that only the container has, such as the standard library,
-through TRAMP.
+
+Once `rust-analyzer` is connected, with the cursor on a name:
+
+| Key | Action |
+| --- | --- |
+| `M-.` | Go to its definition |
+| `M-?` | List the places that use it |
+| `C-c i` | List the implementations of a trait or of a trait method |
+| `M-,` | Go back |
+
+The sources that only the container has, such as the standard library, open
+read-only through TRAMP, and the same keys work in them.
 
 ## Removing toolchains from a host
 

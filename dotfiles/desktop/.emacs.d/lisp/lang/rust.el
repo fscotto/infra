@@ -25,8 +25,9 @@ regenerate it with devcontainer-gen --force, then C-c d r")))))
 (defun fscotto/rust-start-server ()
   "Start rust-analyzer in the devcontainer of the current buffer when it is up.
 Otherwise the mode line keeps showing the reason."
-  ;; Library sources opened inside the container are only for reading.
-  (unless (file-remote-p default-directory)
+  (if (file-remote-p default-directory)
+      ;; Library sources in the container are for reading, and TRAMP may be root.
+      (setq buffer-read-only t)
     (let ((problem (fscotto/rust-server-problem)))
       (setq mode-line-process (and problem (format "[%s]" (car problem))))
       (force-mode-line-update)
@@ -51,15 +52,21 @@ The sources of the standard library and of the dependencies are such files."
             ((not (file-remote-p path)))
             ((not (file-exists-p path)))
             ((derived-mode-p 'rust-mode))
-            (root (fscotto/devcontainer-root))
-            ((not (file-in-directory-p path root)))
-            (id (fscotto/devcontainer-id root)))
-      (format "/%s:%s:%s" (fscotto/devcontainer-engine) id path)
+            (container (or (file-remote-p default-directory)
+                           (when-let* ((root (fscotto/devcontainer-root))
+                                       ((not (file-in-directory-p path root)))
+                                       (id (fscotto/devcontainer-id root)))
+                             (format "/%s:%s:" (fscotto/devcontainer-engine) id)))))
+      (concat container path)
     path))
 
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs '(rust-mode . fscotto/rust-server-command))
-  (advice-add 'eglot-uri-to-path :filter-return #'fscotto/rust-container-path))
+  (advice-add 'eglot-uri-to-path :filter-return #'fscotto/rust-container-path)
+  ;; Go to definition and references keep working inside the library sources.
+  (setq eglot-extend-to-xref t)
+  ;; `M-.' on a trait method stops at the trait; this lists its implementations.
+  (define-key eglot-mode-map (kbd "C-c i") #'eglot-find-implementation))
 
 ;; Emacs 31 keeps Flymake backends off outside `trusted-content', which would hide
 ;; the errors.  This backend runs nothing: it only shows what the server reports.

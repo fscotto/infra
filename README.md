@@ -568,7 +568,7 @@ deadalus -> common + platform_fedora + workstation_dev_fedora + workstation_dev_
 
 This keeps shared configuration reusable, lets host overrides stay small, and leaves the Void desktop profile ready for a future host using `platform_void + graphical_desktop + desktop_sway`.
 
-Emacs is enabled on Fedora/GNOME and workstation profiles. `dotfiles_common` deploys the canonical authoring setup, including `~/Org/`, versioned templates, and PDF/HTML/Markdown/DOCX/ODT export support. To turn it on temporarily elsewhere:
+Emacs is enabled on Fedora/GNOME and workstation profiles. `dotfiles_common` deploys the canonical authoring setup, including `~/Org/`, versioned templates, and PDF/HTML/Markdown/DOCX/ODT export support. It also has minimal Rust support: syntax highlighting, completion and diagnostics from `rust-analyzer`. The Rust toolchain is not installed on the host: it runs in the devcontainer of each project (`C-c d`, see `docs/project-devcontainers.md`). To turn it on temporarily elsewhere:
 
 ```bash
 ansible-playbook ansible/site.yml --limit <host> --tags emacs -e emacs_enabled=true

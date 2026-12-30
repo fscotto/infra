@@ -73,7 +73,7 @@ Regenerate explicitly to take updates. Every profile builds on the Fedora 45
 base image (`registry.fedoraproject.org/fedora:45`) and installs packages with
 dnf, so the container package set matches the Fedora hosts. Language toolchains
 come from the Fedora repositories and therefore follow that release: `golang`;
-`rust`, `cargo`, `clippy` and `rustfmt`; `python3`; `nodejs npm`; `hugo` with
+`rust`, `cargo`, `clippy`, `rustfmt`, `rust-analyzer` and `rust-src`; `python3`; `nodejs npm`; `hugo` with
 `golang` for Hugo Modules and `nodejs npm` for theme asset pipelines;
 `java-21-openjdk-devel` with `maven`; and the C/C++ toolchain (`gcc`, `gcc-c++`,
 `clang`, `clangd`, `cmake`, `gdb`, `valgrind`, `ctags` — Universal Ctags —,
@@ -114,6 +114,42 @@ delegation enabled, dismiss the warning with "Don't show again" (the flag
 persists for the container's lifetime and reappears once after a full
 rebuild), and do not click "Disable Environments Extension", which would push
 the Ansible extension onto the discovery path it just reported as degraded.
+
+## Rust from Emacs
+
+Emacs runs on the host and the Rust toolchain in the container, so files, Magit
+and Projectile keep working on the local project. Commands from any file of it:
+
+| Key | Action |
+| --- | --- |
+| `C-c d n` | Write `.devcontainer/` with `devcontainer-gen` (asks for the language) |
+| `C-c d u` | Build and start the container, then connect `rust-analyzer` |
+| `C-c d c` | Run a command in it, such as `cargo build`, with clickable errors |
+| `C-c d t` | Open the desktop terminal in it |
+| `C-c d s` / `C-c d r` | Stop it / replace it after a configuration change |
+
+Opening a Rust file never starts a container by itself. The host has no Rust
+toolchain, so a project without `.devcontainer/` only gets syntax highlighting.
+
+The `rust` profile mounts the project at its host path instead of
+`/workspaces/<name>`, because a language server exchanges absolute file names with
+the editor. Rust projects generated earlier need `--force` and `C-c d r`. As the
+path is written in `devcontainer.json`, regenerate after moving the project.
+`M-.` opens the sources that only the container has, such as the standard library,
+through TRAMP.
+
+## Removing toolchains from a host
+
+The playbook does not remove development tools. `scripts/remove-dev-tools.sh` does,
+by group (`rust`, `go`, `c-cpp`, `python`, `shell` or `all`):
+
+```sh
+scripts/remove-dev-tools.sh rust           # list what is installed
+scripts/remove-dev-tools.sh --apply rust   # remove it, with confirmation
+```
+
+Only Rust has left the host package lists so far: the playbook installs the
+packages of the other groups again on its next run.
 
 ## Shared Git and agents
 

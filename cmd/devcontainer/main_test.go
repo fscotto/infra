@@ -99,6 +99,35 @@ func TestProfiles(t *testing.T) {
 		})
 	}
 }
+func TestHostPathMount(t *testing.T) {
+	home, project := setup(t)
+	for name, profile := range profiles {
+		target, err := generate(project, name, home, nil, nil, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var config map[string]any
+		if err := json.Unmarshal([]byte(read(t, filepath.Join(target, "devcontainer.json"))), &config); err != nil {
+			t.Fatal(err)
+		}
+		if !profile.HostPath {
+			if config["workspaceFolder"] != nil || config["workspaceMount"] != nil {
+				t.Fatalf("%s must keep the default workspace", name)
+			}
+			continue
+		}
+		if config["workspaceFolder"] != project || config["workspaceMount"] != "source=${localWorkspaceFolder},target="+project+",type=bind" {
+			t.Fatalf("%s must mount the project at its host path: %v", name, config)
+		}
+	}
+	unsupported := filepath.Join(filepath.Dir(project), "with,comma")
+	if err := os.MkdirAll(unsupported, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := generate(unsupported, "rust", home, nil, nil, false); err == nil {
+		t.Fatal("a path that breaks the mount string must be refused")
+	}
+}
 func TestCopilotDisabled(t *testing.T) {
 	home, project := setup(t)
 	target, err := generate(project, "go", home, nil, []string{"GitHub.copilot", "github.copilot-chat", "github.remotehub"}, false)

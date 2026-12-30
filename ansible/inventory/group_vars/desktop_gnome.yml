@@ -65,7 +65,6 @@ fedora_desktop_packages:
   - remmina
   - rpi-imager
   - ruff
-  - rustup
   - rsync
   - shfmt
   - seahorse

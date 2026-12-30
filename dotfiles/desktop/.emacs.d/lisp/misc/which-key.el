@@ -14,6 +14,13 @@
   (which-key-add-key-based-replacements
     "C-c a" "Org agenda"
     "C-c c" "Org capture"
+    "C-c d" "Devcontainer"
+    "C-c d n" "New configuration"
+    "C-c d u" "Start"
+    "C-c d r" "Rebuild"
+    "C-c d s" "Stop"
+    "C-c d t" "Terminal"
+    "C-c d c" "Run a command"
     "C-c e" "Document export"
     "C-c e p" "Export PDF"
     "C-c e h" "Export HTML"

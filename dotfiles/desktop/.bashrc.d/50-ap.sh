@@ -12,6 +12,9 @@ ap() {
       cmd+=(--tag "$1")
     fi
 
+    # Ansible still loads DSA keys from cryptography, which warns at every run.
+    export PYTHONWARNINGS="ignore:DSA is deprecated${PYTHONWARNINGS:+,$PYTHONWARNINGS}"
+
     printf '\033[0;36m+ %s\033[0m\n' "${cmd[*]}"
     "${cmd[@]}"
   )

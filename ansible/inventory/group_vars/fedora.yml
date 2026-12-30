@@ -2,8 +2,9 @@
 fedora_packages_base:
   - curl
   - flatpak
+  # Emacs needs gcc for native compilation and gcc needs make; akmods builds the
+  # NVIDIA module with both.
   - gcc
-  - gcc-c++
   - git-delta
   - htop
   - jq

@@ -3,8 +3,9 @@
 # The toolchains belong in the devcontainer of each project. The playbook never
 # removes them: this script is run by hand and dnf asks before each removal.
 #
-# gcc, gcc-c++, make and Node.js are left out on purpose: akmods builds the
-# NVIDIA driver with the first ones, the Dev Container CLI runs on Node.js.
+# gcc, make and Node.js are left out on purpose: Emacs depends on gcc, gcc on
+# make, akmods builds the NVIDIA driver with both, and the Dev Container CLI
+# runs on Node.js.
 
 set -eu
 
@@ -23,7 +24,7 @@ packages_of() {
   case "$1" in
     rust) echo "rustup rust cargo clippy rustfmt rust-analyzer rust-src" ;;
     go) echo "golang gopls delve golangci-lint" ;;
-    c-cpp) echo "clang-tools-extra cmake cscope ctags valgrind libasan libubsan fontconfig-devel freetype-devel libX11-devel libXft-devel" ;;
+    c-cpp) echo "gcc-c++ clang-tools-extra cmake cscope ctags valgrind libasan libubsan fontconfig-devel freetype-devel libX11-devel libXft-devel" ;;
     python) echo "uv ruff ty" ;;
     shell) echo "shfmt nodejs-bash-language-server" ;;
   esac

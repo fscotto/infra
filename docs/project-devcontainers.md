@@ -1,7 +1,8 @@
 # Reusable project devcontainers
 
-`cmd/devcontainer/` is a Go CLI using only the standard library. Build it with
-Go 1.22 or newer, from an `infra` checkout:
+`cmd/devcontainer/` is a Go CLI using only the standard library. The playbook
+builds it in a container (see [Ansible deployment](#ansible-deployment)). To build
+it by hand where Go 1.22 or newer is available, from an `infra` checkout:
 
 ```sh
 go -C cmd/devcontainer build -o "$HOME/.local/bin/devcontainer-gen" .
@@ -27,9 +28,10 @@ On ikaros, nymph or deadalus, from the local `infra` checkout:
 ansible-playbook ansible/site.yml --limit ikaros --tags devcontainer_generator -K
 ```
 
-Replace the limit with `nymph` or `deadalus` as appropriate. The role installs
-Fedora's Go compiler, copies the sources into the user's build cache, compiles
-natively without downloading Go modules, and installs
+Replace the limit with `nymph` or `deadalus` as appropriate. The role
+copies the sources into the user's build cache, compiles them in a container of
+the pinned official Go image (`devcontainer_generator_go_image`), without network
+access or Go modules, and installs
 `~/.local/bin/devcontainer-gen` with mode `0755`. Subsequent runs update the
 executable only when its contents change. Rebuilds use the Go cache. The same
 run also installs the official Dev Container CLI
@@ -72,12 +74,13 @@ The definitions live centrally in the generator; generated files are standalone.
 Regenerate explicitly to take updates. Every profile builds on the Fedora 45
 base image (`registry.fedoraproject.org/fedora:45`) and installs packages with
 dnf, so the container package set matches the Fedora hosts. Language toolchains
-come from the Fedora repositories and therefore follow that release: `golang`;
+come from the Fedora repositories and therefore follow that release: `golang`,
+`gopls`, `delve` and `golangci-lint`;
 `rust`, `cargo`, `clippy`, `rustfmt`, `rust-analyzer` and `rust-src`; `python3`; `nodejs npm`; `hugo` with
 `golang` for Hugo Modules and `nodejs npm` for theme asset pipelines;
 `java-21-openjdk-devel` with `maven`; and the C/C++ toolchain (`gcc`, `gcc-c++`,
 `clang`, `clangd`, `cmake`, `gdb`, `valgrind`, `ctags` — Universal Ctags —,
-`cscope`).
+`cscope`, `clang-tools-extra` and the address and undefined-behaviour sanitizers).
 Regenerating after a base-release bump changes those toolchain versions. The
 base image ships no `vscode` user, so the Dockerfile creates it with
 passwordless sudo, which keeps the `sudo npm install` postCreateCommand working
@@ -164,8 +167,8 @@ scripts/remove-dev-tools.sh rust           # list what is installed
 scripts/remove-dev-tools.sh --apply rust   # remove it, with confirmation
 ```
 
-Only Rust has left the host package lists so far: the playbook installs the
-packages of the other groups again on its next run.
+The playbook no longer installs any of these packages, so they do not come back.
+`gcc` and `make` stay on the hosts: Emacs and the NVIDIA module build need them.
 
 ## Shared Git and agents
 

@@ -1,6 +1,10 @@
 ---
-devcontainer_generator_go_binary: /usr/bin/go
-devcontainer_generator_install_go: true
+# The generator is compiled in a container, so the hosts need no Go compiler.
+# Podman runs rootless as the user; Docker is for hosts without Podman.
+devcontainer_generator_engine: podman
+# Update the tag and digest together.
+devcontainer_generator_go_image: >-
+  docker.io/library/golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
 devcontainer_generator_build_dir: "{{ user_home }}/.cache/infra/devcontainer-generator"
 # The generator installs as devcontainer-gen because the official Dev Container
 # CLI keeps the `devcontainer` name in PATH for editors and the

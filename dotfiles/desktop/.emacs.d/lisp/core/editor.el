@@ -3,7 +3,9 @@
 (setq-default indent-tabs-mode nil)
 (setq standard-indent 4
       vc-follow-symlinks t
-      custom-file (null-device))
+      ;; Never loaded: this repository is the configuration.  It has to be a
+      ;; regular file, or saving the list of installed packages stops the startup.
+      custom-file (locate-user-emacs-file "custom.el"))
 (prefer-coding-system 'utf-8-unix)
 
 ;; Keep backups and auto-saves out of the edited directories.

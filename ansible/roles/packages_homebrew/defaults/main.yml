@@ -1,0 +1,7 @@
+---
+# The default prefix is the only one with prebuilt packages for every formula.
+packages_homebrew_prefix: /home/linuxbrew/.linuxbrew
+# Official installer. Update the commit and checksum together. It installs the
+# latest stable Homebrew, whatever its own version is.
+packages_homebrew_installer_commit: d76ed6a2cee071ed104b97d56dd728fb42db1aef
+packages_homebrew_installer_checksum: sha256:1a3e980f037257256f665a6dd3a67091d6f760e62459ea73c1bbd2e454c6530b

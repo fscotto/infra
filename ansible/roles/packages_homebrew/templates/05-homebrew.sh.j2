@@ -1,0 +1,7 @@
+# Managed by Ansible
+# Last in PATH: the programs of the system win over Homebrew's.
+case ":$PATH:" in
+  *":{{ packages_homebrew_prefix }}/bin:"*) ;;
+  *) PATH="$PATH:{{ packages_homebrew_prefix }}/bin" ;;
+esac
+export PATH

@@ -7,6 +7,10 @@ set -eu
 
 # Not used any more.
 UNUSED="arm-image-installer bridge-utils gnome-shell-extension-gsconnect playerctl plocate terminus-fonts"
+# Replaced by Homebrew: PACKAGE:COMMAND.
+HOMEBREW="bat:bat croc:croc entr:entr fastfetch:fastfetch fzf:fzf gh:gh git-delta:delta
+  rclone:rclone ripgrep:rg tealdeer:tldr yt-dlp:yt-dlp zoxide:zoxide"
+HOMEBREW_BIN=/home/linuxbrew/.linuxbrew/bin
 EXTENSIONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 
 usage() {
@@ -60,6 +64,13 @@ add_extension() {
 
 for package in $UNUSED; do
   add_if_installed "$package"
+done
+for entry in $HOMEBREW; do
+  if [ -x "$HOMEBREW_BIN/${entry#*:}" ]; then
+    add_if_installed "${entry%:*}"
+  elif rpm -q "${entry%:*}" >/dev/null 2>&1; then
+    echo "Kept: ${entry%:*}, because Homebrew does not provide it yet. Run the playbook first."
+  fi
 done
 add_extension gnome-shell-extension-appindicator appindicatorsupport@rgcjonas.gmail.com
 add_extension gnome-shell-extension-status-icons status-icons@gnome-shell-extensions.gcampax.github.com

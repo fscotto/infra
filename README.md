@@ -766,6 +766,20 @@ scripts/remove-migrated-rpms.sh --apply   # asks before removing
 The AppIndicator and Status Icons extensions come from extensions.gnome.org. The script
 keeps their RPMs until the copies are in the home. Log out and in again afterwards.
 
+Command-line tools move to Homebrew, listed in `homebrew_formulae`
+(`ansible/inventory/group_vars/desktop_gnome.yml`). `packages_homebrew` installs it in
+`/home/linuxbrew/.linuxbrew`, owned by the user, with its analytics turned off. Its
+directory comes last in `PATH`, so the programs of the system win: the old RPMs are used
+until the script removes them. The script keeps an RPM while Homebrew does not provide
+its command.
+
+```bash
+ansible-playbook ansible/site.yml --limit ikaros --tags homebrew --check --diff
+brew upgrade   # by hand, when you want: neither dnf nor the playbook does it
+```
+
+Graphical applications see the new `PATH` after logging out and in again.
+
 ### Bitwarden as SSH agent on Fedora
 
 `ikaros` and `nymph` install the Bitwarden Flatpak and use it as the SSH agent.
@@ -881,6 +895,7 @@ The GUI stays at `http://127.0.0.1:8384`. Remove the RPM by hand afterwards.
 | --- | --- |
 | `packages_void` | Installs packages on Void. |
 | `packages_fedora` | Installs packages on Fedora. |
+| `packages_homebrew` | Installs Homebrew and its command-line tools on Fedora/GNOME. |
 | `packages_rocky` | Installs packages on Rocky Linux 9. |
 | `services_runit` | Manages runit services. |
 | `services_systemd` | Manages systemd services. |
@@ -913,7 +928,7 @@ atlas -> profile_atlas
 role_backend_phase1 -> profile_backend_phase1 (after atlas)
 rocky_server -> dotfiles_common + profile_server (after platform_rocky)
 platform_fedora & role_personal_workstation -> profile_personal_workstation
-platform_fedora & desktop_gnome -> profile_desktop_gnome
+platform_fedora & desktop_gnome -> packages_homebrew + profile_desktop_gnome
 workstation_dev_fedora -> profile_workstation_dev_common
 workstation_dev_wsl -> profile_workstation_dev_wsl (after platform_fedora + workstation_dev_fedora)
 ```
@@ -1007,6 +1022,7 @@ ansible-playbook ansible/site.yml --list-tags
 | `dotfiles:workstation` | Personal workstation and WSL dotfiles. |
 | `emacs` | Shared Emacs setup and authoring dependencies. |
 | `gnome` | Fedora/GNOME desktop configuration. |
+| `homebrew` | Homebrew and its command-line tools on Fedora/GNOME. |
 | `immich` | Atlas Immich account and Quadlets. |
 | `npm` | Global npm packages. |
 | `packages` | Package installation and updates. |

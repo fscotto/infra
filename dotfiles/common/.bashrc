@@ -287,6 +287,12 @@ do
   fi
 done
 
+# Homebrew keeps its completions outside the directories searched above.
+for bc in /home/linuxbrew/.linuxbrew/etc/bash_completion.d/*; do
+  [ -r "$bc" ] && . "$bc"
+done
+unset bc
+
 # =========================
 # zoxide - smarter cd
 # =========================

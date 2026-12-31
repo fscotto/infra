@@ -4,6 +4,8 @@
   ansible.builtin.package:
     name: bat
     state: present
+  # packages_homebrew provides it, with its cache, where it is a formula.
+  when: "'bat' not in (homebrew_formulae | default([]))"
 
 - name: Ensure XDG user directories exist
   tags: [dotfiles, dotfiles:common]
@@ -204,3 +206,4 @@
   environment:
     HOME: "{{ effective_user_home }}"
   changed_when: false
+  when: "'bat' not in (homebrew_formulae | default([]))"

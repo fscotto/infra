@@ -579,6 +579,7 @@ I principali ruoli attualmente presenti sono:
 | base                      | configurazione base comune          |
 | packages_void             | installazione pacchetti su Void     |
 | packages_fedora           | installazione pacchetti su Fedora   |
+| packages_homebrew         | installazione di Homebrew e dei suoi strumenti su Fedora/GNOME |
 | packages_rocky            | installazione pacchetti su Rocky Linux 9 |
 | services_runit            | gestione servizi runit              |
 | services_systemd          | gestione servizi systemd            |
@@ -613,7 +614,7 @@ wireguard_overlay -> wireguard_overlay (dopo platform_rocky)
 atlas -> profile_atlas
 role_backend_phase1 -> profile_backend_phase1 (dopo atlas)
 platform_fedora & role_personal_workstation -> profile_personal_workstation
-platform_fedora & desktop_gnome -> profile_desktop_gnome
+platform_fedora & desktop_gnome -> packages_homebrew + profile_desktop_gnome
 workstation_dev_fedora -> profile_workstation_dev_common
 workstation_dev_wsl -> profile_workstation_dev_wsl (dopo platform_fedora + workstation_dev_fedora)
 rocky_server -> dotfiles_common + profile_server (dopo platform_rocky)

@@ -16,12 +16,9 @@ fedora_desktop_packages:
   # devcontainer-gen profiles (cmd/devcontainer/profiles.go).
   - 7zip
   - bluez
-  - croc
   - dnsmasq
-  - fastfetch
   - poppler-glib
   - poppler-utils
-  - gh
   - hunspell
   - hunspell-it
   - libvirt
@@ -34,16 +31,39 @@ fedora_desktop_packages:
   - qemu
   - qemu-img
   - qemu-tools
-  - rclone
   - rsync
-  - tealdeer
   - tmux
   - wl-clipboard
   - virt-manager
   - virt-install
   - wireplumber
-  - yt-dlp
   - zstd
+
+# Command-line tools from Homebrew, which Fedora Silverblue can also run.
+homebrew_formulae:
+  - bat
+  - croc
+  - entr
+  - fastfetch
+  - fzf
+  - gh
+  - git-delta
+  - rclone
+  - ripgrep
+  - tealdeer
+  - yt-dlp
+  - zoxide
+
+# In the package lists shared with other hosts, but installed by Homebrew here.
+fedora_excluded_packages:
+  - bat
+  - entr
+  - fzf
+  - git-delta
+  - ripgrep
+  - zoxide
+vim_plugin_distro_packages:
+  - vim-fugitive
 
 fedora_removed_packages:
   - evolution

@@ -134,6 +134,7 @@
   become: true
 
   roles:
+    - packages_homebrew
     - profile_desktop_gnome
     - role: desktop_ai_media
       when: desktop_ai_media_enabled | default(false) | bool

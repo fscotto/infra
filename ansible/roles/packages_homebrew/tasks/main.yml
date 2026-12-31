@@ -1,0 +1,119 @@
+---
+# Homebrew refuses to run as root, so its directories belong to the user and every
+# command below runs as that user. Upgrades are manual: `brew upgrade`. A dry run
+# before the first installation has no brew to ask, so it skips some tasks.
+- name: Ensure the Homebrew prefix exists
+  tags: [packages, homebrew]
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ username }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+  loop:
+    - "{{ packages_homebrew_prefix | dirname }}"
+    - "{{ packages_homebrew_prefix }}"
+
+- name: Look for Homebrew
+  tags: [packages, homebrew]
+  ansible.builtin.stat:
+    path: "{{ packages_homebrew_prefix }}/bin/brew"
+  register: packages_homebrew_brew
+
+- name: Install Homebrew
+  tags: [packages, homebrew]
+  when:
+    - not packages_homebrew_brew.stat.exists
+    - not ansible_check_mode
+  become: true
+  become_user: "{{ username }}"
+  block:
+    - name: Ensure the Homebrew installer directory exists
+      ansible.builtin.file:
+        path: "{{ user_home }}/.cache/infra"
+        state: directory
+        mode: "0755"
+
+    - name: Download the Homebrew installer
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/Homebrew/install/{{ packages_homebrew_installer_commit }}/install.sh"
+        dest: "{{ user_home }}/.cache/infra/homebrew-install.sh"
+        checksum: "{{ packages_homebrew_installer_checksum }}"
+        mode: "0644"
+
+    - name: Run the Homebrew installer
+      ansible.builtin.command:
+        argv: [/bin/bash, "{{ user_home }}/.cache/infra/homebrew-install.sh"]
+        creates: "{{ packages_homebrew_prefix }}/bin/brew"
+      environment:
+        HOME: "{{ user_home }}"
+        NONINTERACTIVE: "1"
+        HOMEBREW_NO_SUDO: "1"
+
+- name: Ensure the Homebrew configuration directories exist
+  tags: [packages, homebrew]
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  become: true
+  become_user: "{{ username }}"
+  loop:
+    - "{{ packages_homebrew_prefix }}/etc"
+    - "{{ packages_homebrew_prefix }}/etc/homebrew"
+    - "{{ user_home }}/.bashrc.d"
+    - "{{ user_home }}/.config/environment.d"
+
+- name: Configure Homebrew
+  tags: [packages, homebrew]
+  ansible.builtin.template:
+    src: brew.env.j2
+    dest: "{{ packages_homebrew_prefix }}/etc/homebrew/brew.env"
+    mode: "0644"
+  become: true
+  become_user: "{{ username }}"
+  when: packages_homebrew_brew.stat.exists or not ansible_check_mode
+
+- name: Add Homebrew to PATH
+  tags: [packages, homebrew]
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  become: true
+  become_user: "{{ username }}"
+  loop:
+    # Terminals.
+    - src: 05-homebrew.sh.j2
+      dest: "{{ user_home }}/.bashrc.d/05-homebrew.sh"
+    # GNOME session: applications such as Emacs do not read ~/.bashrc.
+    - src: 50-homebrew.conf.j2
+      dest: "{{ user_home }}/.config/environment.d/50-homebrew.conf"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Install Homebrew formulae
+  tags: [packages, homebrew]
+  community.general.homebrew:
+    name: "{{ homebrew_formulae }}"
+    path: "{{ packages_homebrew_prefix }}/bin"
+    state: present
+    force_formula: true
+  become: true
+  become_user: "{{ username }}"
+  environment:
+    HOME: "{{ user_home }}"
+  when:
+    - homebrew_formulae | default([]) | length > 0
+    - packages_homebrew_brew.stat.exists or not ansible_check_mode
+
+- name: Refresh the cache of the Homebrew bat
+  tags: [packages, homebrew, dotfiles, dotfiles:common]
+  ansible.builtin.command:
+    cmd: "{{ packages_homebrew_prefix }}/bin/bat cache --build"
+  become: true
+  become_user: "{{ username }}"
+  environment:
+    HOME: "{{ user_home }}"
+  changed_when: false
+  when: "'bat' in (homebrew_formulae | default([]))"

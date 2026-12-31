@@ -1,0 +1,116 @@
+---
+- name: Copy the Emacs build script
+  ansible.builtin.copy:
+    src: build-emacs.sh
+    dest: "{{ emacs_authoring_build_dir }}/build-emacs.sh"
+    mode: "0755"
+
+- name: Read which build of Emacs is installed
+  ansible.builtin.command:
+    argv: [cat, "{{ emacs_authoring_prefix }}/.build"]
+  register: emacs_authoring_installed
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+- name: Look for libraries that the installed Emacs misses
+  ansible.builtin.command:
+    argv: [ldd, "{{ emacs_authoring_prefix }}/bin/emacs"]
+  register: emacs_authoring_libraries
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+# A new Emacs version, Fedora release or build script, or a system update that
+# replaced a library with an incompatible one.
+- name: Decide whether to compile Emacs
+  ansible.builtin.set_fact:
+    emacs_authoring_build: "{{ emacs_authoring_wanted }}"
+    emacs_authoring_compile: >-
+      {{
+        emacs_authoring_installed.stdout != emacs_authoring_wanted
+        or 'not found' in emacs_authoring_libraries.stdout ~ emacs_authoring_libraries.stderr
+      }}
+  vars:
+    emacs_authoring_wanted: >-
+      {{ emacs_authoring_version }}
+      fedora{{ ansible_facts['distribution_major_version'] }}
+      {{ lookup('ansible.builtin.file', 'build-emacs.sh') | hash('sha256') }}
+
+- name: Compile Emacs in a container
+  when:
+    - emacs_authoring_compile | bool
+    - not ansible_check_mode
+  block:
+    - name: Download the Emacs sources
+      ansible.builtin.get_url:
+        url: "{{ emacs_authoring_url }}"
+        dest: "{{ emacs_authoring_build_dir }}/emacs.tar.xz"
+        checksum: "{{ emacs_authoring_checksum }}"
+        mode: "0644"
+
+    # Root in the rootless container is the user on the host.
+    - name: Compile Emacs (about ten minutes)
+      ansible.builtin.command:
+        argv:
+          - podman
+          - run
+          - --rm
+          - --pull=newer
+          - --security-opt=label=disable
+          - "--volume={{ emacs_authoring_build_dir }}:/build"
+          - "--env=PREFIX={{ emacs_authoring_prefix }}"
+          - "{{ emacs_authoring_image }}"
+          - /build/build-emacs.sh
+        chdir: "{{ emacs_authoring_build_dir }}"
+      environment: "{{ emacs_authoring_podman_environment }}"
+      changed_when: true
+
+    - name: Look for libraries that the new Emacs misses
+      ansible.builtin.command:
+        argv: [ldd, "{{ emacs_authoring_build_dir }}/stage{{ emacs_authoring_prefix }}/bin/emacs"]
+      register: emacs_authoring_new_libraries
+      changed_when: false
+      failed_when: >-
+        emacs_authoring_new_libraries.rc != 0
+        or 'not found' in emacs_authoring_new_libraries.stdout ~ emacs_authoring_new_libraries.stderr
+
+    - name: Mark the new Emacs build
+      ansible.builtin.copy:
+        content: "{{ emacs_authoring_build }}"
+        dest: "{{ emacs_authoring_build_dir }}/stage{{ emacs_authoring_prefix }}/.build"
+        mode: "0644"
+
+    - name: Remove the previous Emacs build
+      ansible.builtin.file:
+        path: "{{ emacs_authoring_prefix }}"
+        state: absent
+
+    - name: Install the new Emacs build
+      ansible.builtin.command:
+        argv:
+          - mv
+          - "{{ emacs_authoring_build_dir }}/stage{{ emacs_authoring_prefix }}"
+          - "{{ emacs_authoring_prefix }}"
+      changed_when: true
+
+- name: Add Emacs to the PATH and to the GNOME menu
+  ansible.builtin.file:
+    src: "{{ emacs_authoring_prefix }}/{{ item.src }}"
+    path: "{{ user_home }}/.local/{{ item.path }}"
+    state: link
+    # The first dry run has nothing to link yet.
+    force: "{{ ansible_check_mode }}"
+  loop:
+    - src: bin/emacs
+      path: bin/emacs
+    - src: bin/emacsclient
+      path: bin/emacsclient
+    - src: share/applications/emacs.desktop
+      path: share/applications/emacs.desktop
+    - src: share/applications/emacsclient.desktop
+      path: share/applications/emacsclient.desktop
+    - src: share/icons/hicolor/scalable/apps/emacs.svg
+      path: share/icons/hicolor/scalable/apps/emacs.svg
+  loop_control:
+    label: "{{ item.path }}"

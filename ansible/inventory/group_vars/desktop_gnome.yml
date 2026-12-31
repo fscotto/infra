@@ -20,7 +20,8 @@ fedora_desktop_packages:
   - poppler-glib
   - poppler-utils
   - hunspell
-  - hunspell-it
+  # Lets Emacs, which is compiled in a container, compile Lisp to native code.
+  - libgccjit
   - mesa-vulkan-drivers
   - openssh-clients
   - pinentry-gnome3
@@ -44,6 +45,7 @@ homebrew_formulae:
   - git-delta
   - htop
   - node
+  - pandoc
   - rclone
   - ripgrep
   - tealdeer
@@ -53,15 +55,23 @@ homebrew_formulae:
   - yt-dlp
   - zoxide
 
-# In the package lists shared with other hosts, but installed by Homebrew here.
+# In the package lists shared with other hosts, but installed by Homebrew here, or by
+# the role emacs_authoring in the home and in a container image.
 fedora_excluded_packages:
   - bat
+  - emacs-pgtk
   - entr
   - fzf
   - git-delta
   - htop
+  - latexmk
   - nodejs22
+  - pandoc
   - ripgrep
+  - texlive-collection-latexrecommended
+  - texlive-latex
+  - texlive-luatex
+  - texlive-ulem
   - vim
   - wget
   - zoxide

@@ -9,6 +9,13 @@
 (defconst fscotto/spell-dictionaries "it_IT,en_US"
   "Hunspell dictionaries checked together.")
 
+(defconst fscotto/spell-home-dictionaries (expand-file-name "~/.local/share/hunspell")
+  "Dictionaries installed in the home, searched together with those of the system.")
+
+(when (and (file-directory-p fscotto/spell-home-dictionaries)
+           (not (getenv "DICPATH")))
+  (setenv "DICPATH" fscotto/spell-home-dictionaries))
+
 (defun fscotto/spell-available-p ()
   "Return non-nil when hunspell and every configured dictionary are installed."
   (and (executable-find "hunspell")

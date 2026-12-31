@@ -1,0 +1,69 @@
+---
+# Emacs, LaTeX and the Italian dictionary live in the home and in a container image,
+# so that Fedora Silverblue needs none of them in its system image.
+- name: Resolve the user ID for Podman
+  tags: [emacs]
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ username }}"
+
+- name: Ensure the authoring directories exist
+  tags: [emacs]
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ username }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+  loop:
+    - "{{ user_home }}/.local/bin"
+    - "{{ user_home }}/.config/enchant"
+    - "{{ user_home }}/.local/share/applications"
+    - "{{ user_home }}/.local/share/hunspell"
+    - "{{ user_home }}/.local/share/icons"
+    - "{{ user_home }}/.local/share/icons/hicolor"
+    - "{{ user_home }}/.local/share/icons/hicolor/scalable"
+    - "{{ user_home }}/.local/share/icons/hicolor/scalable/apps"
+    - "{{ emacs_authoring_prefix | dirname }}"
+    - "{{ user_home }}/.cache/infra"
+    - "{{ emacs_authoring_build_dir }}"
+    - "{{ emacs_authoring_latex_build_dir }}"
+  register: emacs_authoring_directories
+
+- name: Install Emacs
+  ansible.builtin.import_tasks: emacs.yml
+  tags: [emacs]
+  become: true
+  become_user: "{{ username }}"
+
+- name: Install LaTeX
+  ansible.builtin.import_tasks: latex.yml
+  tags: [emacs, latex]
+  become: true
+  become_user: "{{ username }}"
+
+- name: Install the Italian dictionary
+  tags: [emacs]
+  ansible.builtin.get_url:
+    url: "{{ emacs_authoring_dictionary_url }}/{{ item.name }}"
+    dest: "{{ user_home }}/.local/share/hunspell/{{ item.name }}"
+    checksum: "{{ item.checksum }}"
+    mode: "0644"
+  become: true
+  become_user: "{{ username }}"
+  loop: "{{ emacs_authoring_dictionary_files }}"
+  loop_control:
+    label: "{{ item.name }}"
+  # The first dry run has no directory to download to.
+  when: not ansible_check_mode or emacs_authoring_directories is not changed
+
+# Enchant checks the spelling in GNOME applications such as Text Editor.
+- name: Use the Italian dictionary in GNOME applications
+  tags: [emacs]
+  ansible.builtin.file:
+    src: "{{ user_home }}/.local/share/hunspell"
+    path: "{{ user_home }}/.config/enchant/hunspell"
+    state: link
+    force: "{{ ansible_check_mode }}"
+  become: true
+  become_user: "{{ username }}"

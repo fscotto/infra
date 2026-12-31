@@ -1,0 +1,21 @@
+#!/bin/sh
+# Installed as latexmk and lualatex: runs the command of the same name in the LaTeX
+# image. The home and /tmp keep their paths, so the files of a document are found
+# where they are; the fonts are those of the host.
+set -eu
+
+case "$PWD/" in
+  "$HOME"/* | /tmp/*) ;;
+  *)
+    printf '%s: run it from a directory in your home or in /tmp\n' "${0##*/}" >&2
+    exit 1
+    ;;
+esac
+
+exec podman run --rm --interactive --init --network=none \
+  --security-opt=label=disable \
+  --volume="$HOME:$HOME" --volume=/tmp:/tmp \
+  --volume=/usr/share/fonts:/usr/share/fonts:ro \
+  --volume=/usr/local/share/fonts:/usr/local/share/fonts:ro \
+  --env=HOME="$HOME" --workdir="$PWD" \
+  localhost/infra-latex:latest "${0##*/}" "$@"

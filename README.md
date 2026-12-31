@@ -797,6 +797,26 @@ outlive a logout: after the script removes its RPM, run `tmux kill-server` to re
   it is deployed only on Void.
 - The Liberation fonts are downloaded to `/usr/local/share/fonts`, like the Nerd Fonts.
 
+Emacs is compiled in a Fedora container and installed in `~/.local/opt/emacs`
+(`emacs_authoring`). The first run takes about ten minutes. The playbook compiles it again
+only after a change of Emacs version, Fedora release or build script, or when a system
+update removed a library it needs: if Emacs stops starting after an update, run the
+playbook. Close Emacs first, because the old build is replaced.
+
+- LaTeX lives in the Podman image `localhost/infra-latex`. `~/.local/bin/latexmk` and
+  `~/.local/bin/lualatex` run it, so the PDF export of Org works as before. They see only
+  the home, `/tmp` and the fonts of the host. The image changes with
+  `Containerfile.latex`; to only update its packages, run
+  `podman rmi localhost/infra-latex` and then the playbook.
+- pandoc comes from Homebrew.
+- The Italian dictionary is in `~/.local/share/hunspell`, for Emacs and, through a link in
+  `~/.config/enchant`, for GNOME applications.
+- `libgccjit` is an RPM: Emacs needs it to compile Lisp to native code.
+
+```bash
+ansible-playbook ansible/site.yml --limit ikaros --tags emacs --check --diff
+```
+
 ### Bitwarden as SSH agent on Fedora
 
 `ikaros` and `nymph` install the Bitwarden Flatpak and use it as the SSH agent.
@@ -913,6 +933,7 @@ The GUI stays at `http://127.0.0.1:8384`. Remove the RPM by hand afterwards.
 | `packages_void` | Installs packages on Void. |
 | `packages_fedora` | Installs packages on Fedora. |
 | `packages_homebrew` | Installs Homebrew and its command-line tools on Fedora/GNOME. |
+| `emacs_authoring` | Emacs, LaTeX and the Italian dictionary outside the system on Fedora/GNOME. |
 | `packages_rocky` | Installs packages on Rocky Linux 9. |
 | `services_runit` | Manages runit services. |
 | `services_systemd` | Manages systemd services. |
@@ -939,6 +960,7 @@ platform_void -> packages_void + services_runit
 platform_void & graphical_desktop -> profile_desktop_common + profile_desktop_sway + profile_desktop_niri + profile_desktop_host
 platform_fedora & desktop_gnome -> packages_homebrew
 platform_fedora -> packages_fedora + services_systemd
+platform_fedora & desktop_gnome -> emacs_authoring
 platform_rocky -> packages_rocky + services_systemd
 role_aegis -> profile_aegis
 wireguard_overlay -> wireguard_overlay (after Aegis profile and platform_rocky)

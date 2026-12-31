@@ -182,7 +182,7 @@ name/account and existing encrypted token remain untouched for possible future u
 
 `aegis` is a Raspberry Pi 4 running Fedora IoT. Generate Ignition from
 `ansible/bootstrap/aegis.bu` with the included Podman/Butane helper, then write the SD card with
-`arm-image-installer`:
+`arm-image-installer`, which the playbook does not install (`sudo dnf install arm-image-installer`):
 
 ```bash
 ansible/bootstrap/generate-aegis-ign.sh --write IMAGE DEVICE
@@ -751,6 +751,20 @@ Every kernel change rebuilds the module. With `dnf upgrade` the build starts rig
 after the kernel is installed; with GNOME Software updates it runs at the next boot
 through `akmods.service`, so that boot takes longer. Build logs are in
 `/var/cache/akmods/`.
+
+### Moving the GNOME hosts towards Silverblue
+
+The long-term goal is to install `ikaros` and `nymph` on Fedora Silverblue, so the RPM
+lists shrink towards what its image ships. The playbook never removes the RPMs it no
+longer declares. After a playbook run, remove them by hand:
+
+```bash
+scripts/remove-migrated-rpms.sh           # lists what is still installed
+scripts/remove-migrated-rpms.sh --apply   # asks before removing
+```
+
+The AppIndicator and Status Icons extensions come from extensions.gnome.org. The script
+keeps their RPMs until the copies are in the home. Log out and in again afterwards.
 
 ### Bitwarden as SSH agent on Fedora
 

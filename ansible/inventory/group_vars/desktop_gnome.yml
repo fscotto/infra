@@ -15,18 +15,13 @@ fedora_desktop_packages:
   # No compilers, language servers or linters here: they belong in the
   # devcontainer-gen profiles (cmd/devcontainer/profiles.go).
   - 7zip
-  - arm-image-installer
   - bluez
-  - bridge-utils
   - croc
   - dnsmasq
   - fastfetch
   - poppler-glib
   - poppler-utils
   - gh
-  - gnome-shell-extension-appindicator
-  - gnome-shell-extension-gsconnect
-  - gnome-shell-extension-status-icons
   - hunspell
   - hunspell-it
   - libvirt
@@ -34,8 +29,6 @@ fedora_desktop_packages:
   - mesa-vulkan-drivers
   - openssh-clients
   - pinentry-gnome3
-  - plocate
-  - playerctl
   - podman
   - podman-compose
   - qemu
@@ -44,7 +37,6 @@ fedora_desktop_packages:
   - rclone
   - rsync
   - tealdeer
-  - terminus-fonts
   - tmux
   - wl-clipboard
   - virt-manager
@@ -217,10 +209,12 @@ vscode_keybindings:
 desktop_ptyxis_use_custom_command: true
 desktop_ptyxis_custom_command: 'sh -c "command -v tmux >/dev/null 2>&1 && exec tmux || exec ${SHELL:-/bin/sh} -l"'
 
-# Extensions enabled below that Fedora does not package. They come from
-# extensions.gnome.org; the packaged ones are in fedora_desktop_packages.
+# Extensions enabled below. They all come from extensions.gnome.org, so the host
+# needs no extension RPMs.
 gnome_shell_extensions_site: https://extensions.gnome.org
 gnome_shell_extensions:
+  - status-icons@gnome-shell-extensions.gcampax.github.com
+  - appindicatorsupport@rgcjonas.gmail.com
   - gnome-ui-tune@itstime.tech
   - bluetooth-battery-monitor@v8v88v8v88.com
   - clipboard-indicator@tudmotu.com

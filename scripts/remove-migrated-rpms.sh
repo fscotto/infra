@@ -1,0 +1,78 @@
+#!/usr/bin/env sh
+# Remove the RPMs that the playbook no longer installs on the GNOME hosts, on the
+# way to Fedora Silverblue. The playbook never removes them: run this script by
+# hand after the playbook. dnf asks for confirmation.
+
+set -eu
+
+# Not used any more.
+UNUSED="arm-image-installer bridge-utils gnome-shell-extension-gsconnect playerctl plocate terminus-fonts"
+EXTENSIONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
+
+usage() {
+  cat <<EOF
+Usage: ${0##*/} [--apply]
+
+Without --apply the script only lists what is installed.
+EOF
+}
+
+apply=false
+for argument in "$@"; do
+  case "$argument" in
+    --apply) apply=true ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'Error: unknown argument: %s\n' "$argument" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ "$(id -u)" -eq 0 ]; then
+  echo "Error: run it as your user; it calls sudo for dnf" >&2
+  exit 1
+fi
+if ! command -v dnf >/dev/null 2>&1; then
+  echo "Error: this script supports only hosts with dnf" >&2
+  exit 1
+fi
+
+installed=""
+add_if_installed() {
+  if rpm -q "$1" >/dev/null 2>&1; then
+    installed="$installed $1"
+  fi
+}
+
+# Replaced by a copy in the home: PACKAGE UUID.
+add_extension() {
+  if [ -f "$EXTENSIONS_DIR/$2/metadata.json" ]; then
+    add_if_installed "$1"
+  elif rpm -q "$1" >/dev/null 2>&1; then
+    echo "Kept: $1, because $2 is not in the home yet. Run the playbook first."
+  fi
+}
+
+for package in $UNUSED; do
+  add_if_installed "$package"
+done
+add_extension gnome-shell-extension-appindicator appindicatorsupport@rgcjonas.gmail.com
+add_extension gnome-shell-extension-status-icons status-icons@gnome-shell-extensions.gcampax.github.com
+
+if [ -z "$installed" ]; then
+  echo "Nothing to remove."
+  exit 0
+fi
+
+echo "Installed:$installed"
+if $apply; then
+  # shellcheck disable=SC2086 # One argument per package.
+  sudo dnf remove $installed
+else
+  echo "Nothing was removed: add --apply to remove."
+fi

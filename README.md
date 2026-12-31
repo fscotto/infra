@@ -585,7 +585,7 @@ configured, or removed without affecting the others:
 ```yaml
 ai_agents:
   opencode:
-    npm_package: opencode-ai
+    npm_package: "@opencode/cli"
     install_enabled: true
     deploy_enabled: true
     uninstall_enabled: false
@@ -642,6 +642,12 @@ agent entry sets `install_enabled: false` and `uninstall_enabled: true`, so the
 playbook removes the managed package. The plugin declaration and `/mobile`
 command are still deployed with the OpenCode dotfiles, and pairing and
 connectivity remain manual; see the [upstream instructions](https://github.com/doza62/opencode-mobile#readme).
+The plugin only supports OpenCode 1.x: OpenCode 2.x reports a load failure in its log and goes on without it.
+
+On `ikaros` and `nymph` the agents and the Dev Container CLI use Homebrew's Node. Their global
+packages go in `/home/linuxbrew/.linuxbrew`, which belongs to the user (`fedora_npm_*` in
+`ansible/inventory/group_vars/desktop_gnome.yml`), so `npm install --global` needs no `sudo`.
+Other hosts keep root's global packages.
 
 Run a focused dry run with:
 
@@ -927,6 +933,7 @@ The GUI stays at `http://127.0.0.1:8384`. Remove the RPM by hand afterwards.
 all except platform_rocky -> dotfiles_common
 platform_void -> packages_void + services_runit
 platform_void & graphical_desktop -> profile_desktop_common + profile_desktop_sway + profile_desktop_niri + profile_desktop_host
+platform_fedora & desktop_gnome -> packages_homebrew
 platform_fedora -> packages_fedora + services_systemd
 platform_rocky -> packages_rocky + services_systemd
 role_aegis -> profile_aegis
@@ -935,7 +942,7 @@ atlas -> profile_atlas
 role_backend_phase1 -> profile_backend_phase1 (after atlas)
 rocky_server -> dotfiles_common + profile_server (after platform_rocky)
 platform_fedora & role_personal_workstation -> profile_personal_workstation
-platform_fedora & desktop_gnome -> packages_homebrew + profile_desktop_gnome
+platform_fedora & desktop_gnome -> profile_desktop_gnome
 workstation_dev_fedora -> profile_workstation_dev_common
 workstation_dev_wsl -> profile_workstation_dev_wsl (after platform_fedora + workstation_dev_fedora)
 ```

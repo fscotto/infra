@@ -37,6 +37,8 @@ fedora_desktop_packages:
   - zstd
 
 # Command-line tools from Homebrew, which Fedora Silverblue can also run.
+# The default prefix: another one would compile many formulae.
+homebrew_prefix: /home/linuxbrew/.linuxbrew
 homebrew_formulae:
   - bat
   - croc
@@ -47,6 +49,7 @@ homebrew_formulae:
   - gh
   - git-delta
   - htop
+  - node
   - rclone
   - ripgrep
   - tealdeer
@@ -63,10 +66,19 @@ fedora_excluded_packages:
   - fzf
   - git-delta
   - htop
+  - nodejs22
   - ripgrep
   - vim
   - wget
   - zoxide
+
+# Node comes from Homebrew too: global npm packages go in its prefix, which belongs
+# to the user, instead of /usr/local.
+fedora_npm_executable: "{{ homebrew_prefix }}/bin/npm"
+fedora_npm_user: "{{ username }}"
+fedora_npm_environment:
+  HOME: "{{ user_home }}"
+  PATH: "{{ homebrew_prefix }}/bin:/usr/bin:/usr/sbin"
 
 # Vim comes from Homebrew, so its plugins cannot be RPMs.
 vim_plugin_distro_packages: []

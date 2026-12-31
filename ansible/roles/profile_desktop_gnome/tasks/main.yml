@@ -135,7 +135,7 @@
   environment:
     HOME: "{{ user_home }}"
     # tmux comes from Homebrew.
-    PATH: "{{ ansible_facts.env.PATH }}:{{ packages_homebrew_prefix }}/bin"
+    PATH: "{{ ansible_facts.env.PATH }}:{{ homebrew_prefix }}/bin"
   register: gnome_tmux_plugin_install
   changed_when: >-
     (gnome_tmux_plugin_install.stdout | default('')) is search('download success') or

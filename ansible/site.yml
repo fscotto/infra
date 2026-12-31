@@ -70,6 +70,14 @@
     - profile_desktop_niri
     - profile_desktop_host
 
+# Before the Fedora platform, which installs npm packages with Homebrew's Node.
+- name: Configure Homebrew on Fedora GNOME desktops
+  hosts: platform_fedora:&desktop_gnome
+  become: true
+
+  roles:
+    - packages_homebrew
+
 - name: Configure Fedora platform
   hosts: platform_fedora
   become: true
@@ -134,7 +142,6 @@
   become: true
 
   roles:
-    - packages_homebrew
     - profile_desktop_gnome
     - role: desktop_ai_media
       when: desktop_ai_media_enabled | default(false) | bool

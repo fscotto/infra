@@ -119,7 +119,7 @@ ai_agents_npm_install_retry_delay: 10
 
 ai_agents:
   opencode:
-    npm_package: opencode-ai
+    npm_package: "@opencode/cli"
     install_enabled: "{{ opencode_install_enabled }}"
     deploy_enabled: "{{ opencode_deploy_enabled }}"
     uninstall_enabled: "{{ opencode_uninstall_enabled }}"

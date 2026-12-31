@@ -608,13 +608,14 @@ Il playbook `ansible/site.yml` e attualmente composto da blocchi per asse:
 all -> dotfiles_common
 platform_void -> packages_void + services_runit
 platform_void & graphical_desktop -> profile_desktop_common + profile_desktop_sway + profile_desktop_niri + profile_desktop_host
+platform_fedora & desktop_gnome -> packages_homebrew
 platform_fedora -> packages_fedora + services_systemd
 platform_rocky -> packages_rocky + services_systemd
 wireguard_overlay -> wireguard_overlay (dopo platform_rocky)
 atlas -> profile_atlas
 role_backend_phase1 -> profile_backend_phase1 (dopo atlas)
 platform_fedora & role_personal_workstation -> profile_personal_workstation
-platform_fedora & desktop_gnome -> packages_homebrew + profile_desktop_gnome
+platform_fedora & desktop_gnome -> profile_desktop_gnome
 workstation_dev_fedora -> profile_workstation_dev_common
 workstation_dev_wsl -> profile_workstation_dev_wsl (dopo platform_fedora + workstation_dev_fedora)
 rocky_server -> dotfiles_common + profile_server (dopo platform_rocky)

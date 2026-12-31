@@ -86,6 +86,15 @@
     - packages_fedora
     - services_systemd
 
+# After the Fedora platform, which installs Podman and libgccjit.
+- name: Install Emacs and its authoring tools on Fedora GNOME desktops
+  hosts: platform_fedora:&desktop_gnome
+  become: true
+
+  roles:
+    - role: emacs_authoring
+      when: emacs_enabled | bool
+
 - name: Configure Rocky Linux platform
   hosts: platform_rocky
   become: true

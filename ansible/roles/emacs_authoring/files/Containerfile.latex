@@ -1,0 +1,8 @@
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf -y --setopt=install_weak_deps=False --nodocs install \
+      latexmk \
+      texlive-collection-latexrecommended \
+      texlive-latex \
+      texlive-luatex \
+      texlive-ulem \
+  && dnf clean all

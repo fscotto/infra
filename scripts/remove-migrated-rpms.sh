@@ -10,7 +10,7 @@ set -eu
 UNUSED="arm-image-installer bridge-utils gnome-shell-extension-gsconnect playerctl plocate terminus-fonts"
 # Replaced by Homebrew: PACKAGE:COMMAND.
 HOMEBREW="bat:bat croc:croc entr:entr fastfetch:fastfetch fzf:fzf gh:gh git-delta:delta
-  htop:htop nodejs22:node podman-compose:docker-compose rclone:rclone ripgrep:rg tealdeer:tldr
+  htop:htop nodejs22:node pandoc-cli:pandoc podman-compose:docker-compose rclone:rclone ripgrep:rg tealdeer:tldr
   tmux:tmux vim-enhanced:vim wget1-wget:wget wget2-wget:wget yt-dlp:yt-dlp zoxide:zoxide"
 # Global npm packages of root, replaced by those of Homebrew's Node: PACKAGE:COMMAND.
 # cline has no replacement: it is no longer used.
@@ -18,9 +18,20 @@ NPM="opencode-ai:opencode @anthropic-ai/claude-code:claude cline: @devcontainers
 NPM_ROOT=/usr/local/lib/node_modules
 # Replaced by the GNOME Boxes Flatpak, which has its own libvirt and QEMU.
 VIRTUALIZATION="gnome-boxes libvirt qemu qemu-img qemu-tools virt-install virt-manager"
-# Replaced by downloaded files: PACKAGE:PATH.
+# Replaced by files in the home or downloaded: PACKAGE:PATH.
 FILES="liberation-fonts-all:/usr/local/share/fonts/liberation-fonts/LiberationMono-Regular.ttf
-  vim-fugitive:$HOME/.vim/pack/plugins/opt/vim-fugitive/plugin/fugitive.vim"
+  vim-fugitive:$HOME/.vim/pack/plugins/opt/vim-fugitive/plugin/fugitive.vim
+  emacs-pgtk:$HOME/.local/opt/emacs/bin/emacs
+  latexmk:$HOME/.local/bin/latexmk
+  texlive-latex:$HOME/.local/bin/lualatex
+  texlive-luatex:$HOME/.local/bin/lualatex
+  texlive-collection-latexrecommended:$HOME/.local/bin/lualatex
+  texlive-ulem:$HOME/.local/bin/lualatex"
+# Replaced by a dictionary in the home, unless LibreOffice needs the RPM.
+DICTIONARY="$HOME/.local/share/hunspell/it_IT.dic"
+# Used by the playbook, but some may have come only as dependencies of the packages
+# above: without a mark dnf would remove them too.
+STILL_NEEDED="gcc git hunspell libgccjit make openssl poppler-utils"
 HOMEBREW_BIN=/home/linuxbrew/.linuxbrew/bin
 EXTENSIONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 
@@ -90,6 +101,13 @@ for entry in $FILES; do
     echo "Kept: ${entry%%:*}, because its replacement is missing. Run the playbook first."
   fi
 done
+if rpm -q --whatrequires hunspell-it >/dev/null 2>&1; then
+  echo "Kept: hunspell-it, because other packages need it."
+elif [ -f "$DICTIONARY" ]; then
+  add_if_installed hunspell-it
+elif rpm -q hunspell-it >/dev/null 2>&1; then
+  echo "Kept: hunspell-it, because its replacement is missing. Run the playbook first."
+fi
 if flatpak info org.gnome.Boxes >/dev/null 2>&1; then
   for package in $VIRTUALIZATION; do
     add_if_installed "$package"
@@ -124,6 +142,11 @@ if $apply; then
     sudo /usr/bin/npm uninstall --global --prefix "${NPM_ROOT%/lib/node_modules}" $npm_installed
   fi
   if [ -n "$installed" ]; then
+    for package in $STILL_NEEDED; do
+      if rpm -q "$package" >/dev/null 2>&1; then
+        sudo dnf mark user "$package"
+      fi
+    done
     # shellcheck disable=SC2086 # One argument per package.
     sudo dnf remove $installed
   fi

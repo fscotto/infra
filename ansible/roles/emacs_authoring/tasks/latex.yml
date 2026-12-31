@@ -1,0 +1,42 @@
+---
+- name: Copy the LaTeX image definition
+  ansible.builtin.copy:
+    src: Containerfile.latex
+    dest: "{{ emacs_authoring_latex_build_dir }}/Containerfile"
+    mode: "0644"
+
+# The label ties the image to its definition.
+- name: Look for the LaTeX image
+  ansible.builtin.command:
+    argv:
+      - podman
+      - images
+      - --quiet
+      - "--filter=reference={{ emacs_authoring_latex_image }}"
+      - "--filter=label={{ emacs_authoring_latex_label }}"
+    chdir: "{{ user_home }}"
+  environment: "{{ emacs_authoring_podman_environment }}"
+  register: emacs_authoring_latex_current
+  check_mode: false
+  changed_when: false
+
+- name: Build the LaTeX image
+  ansible.builtin.command:
+    argv:
+      - podman
+      - build
+      - --pull=newer
+      - "--label={{ emacs_authoring_latex_label }}"
+      - "--tag={{ emacs_authoring_latex_image }}"
+      - "{{ emacs_authoring_latex_build_dir }}"
+    chdir: "{{ user_home }}"
+  environment: "{{ emacs_authoring_podman_environment }}"
+  changed_when: true
+  when: emacs_authoring_latex_current.stdout | length == 0
+
+- name: Install the LaTeX commands
+  ansible.builtin.copy:
+    src: latex
+    dest: "{{ user_home }}/.local/bin/{{ item }}"
+    mode: "0755"
+  loop: [latexmk, lualatex]

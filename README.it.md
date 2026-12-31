@@ -580,6 +580,7 @@ I principali ruoli attualmente presenti sono:
 | packages_void             | installazione pacchetti su Void     |
 | packages_fedora           | installazione pacchetti su Fedora   |
 | packages_homebrew         | installazione di Homebrew e dei suoi strumenti su Fedora/GNOME |
+| emacs_authoring           | Emacs, LaTeX e dizionario italiano fuori dal sistema su Fedora/GNOME |
 | packages_rocky            | installazione pacchetti su Rocky Linux 9 |
 | services_runit            | gestione servizi runit              |
 | services_systemd          | gestione servizi systemd            |
@@ -610,6 +611,7 @@ platform_void -> packages_void + services_runit
 platform_void & graphical_desktop -> profile_desktop_common + profile_desktop_sway + profile_desktop_niri + profile_desktop_host
 platform_fedora & desktop_gnome -> packages_homebrew
 platform_fedora -> packages_fedora + services_systemd
+platform_fedora & desktop_gnome -> emacs_authoring
 platform_rocky -> packages_rocky + services_systemd
 wireguard_overlay -> wireguard_overlay (dopo platform_rocky)
 atlas -> profile_atlas

@@ -1,0 +1,30 @@
+---
+# Update the version and checksum together. The checksum is the one in the Fedora
+# package of the same version.
+emacs_authoring_version: "31.1"
+emacs_authoring_url: "https://ftp.gnu.org/gnu/emacs/emacs-{{ emacs_authoring_version }}.tar.xz"
+emacs_authoring_checksum: sha256:1da5790d9580c81932b5bf700633114468da7b3412d69faa767daebf974f4586
+# Emacs links the libraries of the system, so the image follows the Fedora release
+# of the host.
+emacs_authoring_image: "registry.fedoraproject.org/fedora:{{ ansible_facts['distribution_major_version'] }}"
+emacs_authoring_prefix: "{{ user_home }}/.local/opt/emacs"
+emacs_authoring_build_dir: "{{ user_home }}/.cache/infra/emacs"
+
+# Podman runs rootless as the user.
+emacs_authoring_podman_environment:
+  XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[username][1] }}"
+
+# Used by the wrapper files/latex too.
+emacs_authoring_latex_image: localhost/infra-latex:latest
+emacs_authoring_latex_label: >-
+  infra.definition={{ lookup('ansible.builtin.file', 'Containerfile.latex') | hash('sha256') }}
+emacs_authoring_latex_build_dir: "{{ user_home }}/.cache/infra/latex"
+
+# Italian spelling dictionary, the same files as Fedora's hunspell-it. The English
+# one is part of the system.
+emacs_authoring_dictionary_url: https://raw.githubusercontent.com/LibreOffice/dictionaries/libreoffice-26.8.0.1/it_IT
+emacs_authoring_dictionary_files:
+  - name: it_IT.aff
+    checksum: sha256:951afaa19272f13555b8823e8bcf9ccf78f8fe1a07835bdfb912ab3e4d537c2b
+  - name: it_IT.dic
+    checksum: sha256:bae1e3501dcd2a923669592493b3fde6c02aae7c7aab83bf5e5b49077e73dd64

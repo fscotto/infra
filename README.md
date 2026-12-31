@@ -598,8 +598,8 @@ instructions, credentials, and user data. Installation and removal are mutually
 exclusive per agent: the playbook fails before making changes when both flags are
 true for the same agent. Servers set `ai_agents: {}` and therefore manage none.
 
-On `ikaros` and `nymph`, Codex is selected for removal through `role_personal_workstation`;
-`~/.codex` is left in place.
+On `ikaros` and `nymph`, Codex, Gemini CLI and Cline are selected for removal through `role_personal_workstation`;
+`~/.codex`, `~/.gemini`, `~/.cline` and `~/.agents` are left in place.
 
 On WSL (`deadalus`), Claude Code, Codex and the Cline CLI are installed through
 `profile_workstation_dev_common`. Every other managed coding agent is disabled through

@@ -13,7 +13,8 @@ HOMEBREW="bat:bat croc:croc entr:entr fastfetch:fastfetch fzf:fzf gh:gh git-delt
   htop:htop nodejs22:node podman-compose:docker-compose rclone:rclone ripgrep:rg tealdeer:tldr
   tmux:tmux vim-enhanced:vim wget1-wget:wget wget2-wget:wget yt-dlp:yt-dlp zoxide:zoxide"
 # Global npm packages of root, replaced by those of Homebrew's Node: PACKAGE:COMMAND.
-NPM="opencode-ai:opencode @anthropic-ai/claude-code:claude cline:cline @devcontainers/cli:devcontainer"
+# cline has no replacement: it is no longer used.
+NPM="opencode-ai:opencode @anthropic-ai/claude-code:claude cline: @devcontainers/cli:devcontainer"
 NPM_ROOT=/usr/local/lib/node_modules
 # Replaced by downloaded files: PACKAGE:PATH.
 FILES="liberation-fonts-all:/usr/local/share/fonts/liberation-fonts/LiberationMono-Regular.ttf
@@ -93,7 +94,7 @@ add_extension gnome-shell-extension-status-icons status-icons@gnome-shell-extens
 npm_installed=""
 for entry in $NPM; do
   [ -d "$NPM_ROOT/${entry%:*}" ] || continue
-  if [ -x "$HOMEBREW_BIN/${entry#*:}" ]; then
+  if [ -z "${entry#*:}" ] || [ -x "$HOMEBREW_BIN/${entry#*:}" ]; then
     npm_installed="$npm_installed ${entry%:*}"
   else
     echo "Kept: npm ${entry%:*}, because Homebrew's Node does not provide it yet. Run the playbook first."

@@ -11,13 +11,13 @@
     group: "{{ user_group }}"
     mode: "0755"
   loop:
-    - "{{ packages_homebrew_prefix | dirname }}"
-    - "{{ packages_homebrew_prefix }}"
+    - "{{ homebrew_prefix | dirname }}"
+    - "{{ homebrew_prefix }}"
 
 - name: Look for Homebrew
   tags: [packages, homebrew]
   ansible.builtin.stat:
-    path: "{{ packages_homebrew_prefix }}/bin/brew"
+    path: "{{ homebrew_prefix }}/bin/brew"
   register: packages_homebrew_brew
 
 - name: Install Homebrew
@@ -44,7 +44,7 @@
     - name: Run the Homebrew installer
       ansible.builtin.command:
         argv: [/bin/bash, "{{ user_home }}/.cache/infra/homebrew-install.sh"]
-        creates: "{{ packages_homebrew_prefix }}/bin/brew"
+        creates: "{{ homebrew_prefix }}/bin/brew"
       environment:
         HOME: "{{ user_home }}"
         NONINTERACTIVE: "1"
@@ -59,8 +59,8 @@
   become: true
   become_user: "{{ username }}"
   loop:
-    - "{{ packages_homebrew_prefix }}/etc"
-    - "{{ packages_homebrew_prefix }}/etc/homebrew"
+    - "{{ homebrew_prefix }}/etc"
+    - "{{ homebrew_prefix }}/etc/homebrew"
     - "{{ user_home }}/.bashrc.d"
     - "{{ user_home }}/.config/environment.d"
 
@@ -68,7 +68,7 @@
   tags: [packages, homebrew]
   ansible.builtin.template:
     src: brew.env.j2
-    dest: "{{ packages_homebrew_prefix }}/etc/homebrew/brew.env"
+    dest: "{{ homebrew_prefix }}/etc/homebrew/brew.env"
     mode: "0644"
   become: true
   become_user: "{{ username }}"
@@ -96,7 +96,7 @@
   tags: [packages, homebrew]
   community.general.homebrew:
     name: "{{ homebrew_formulae }}"
-    path: "{{ packages_homebrew_prefix }}/bin"
+    path: "{{ homebrew_prefix }}/bin"
     state: present
     force_formula: true
   become: true
@@ -110,7 +110,7 @@
 - name: Refresh the cache of the Homebrew bat
   tags: [packages, homebrew, dotfiles, dotfiles:common]
   ansible.builtin.command:
-    cmd: "{{ packages_homebrew_prefix }}/bin/bat cache --build"
+    cmd: "{{ homebrew_prefix }}/bin/bat cache --build"
   become: true
   become_user: "{{ username }}"
   environment:

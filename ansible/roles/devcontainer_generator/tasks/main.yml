@@ -74,7 +74,7 @@
 
 # Desired state, not a one-off migration: a generator binary named devcontainer
 # in ~/.local/bin would shadow the official CLI, because that directory precedes
-# /usr/local/bin in PATH.
+# the npm ones in PATH.
 - name: Keep the official CLI name free of the project generator
   ansible.builtin.file:
     path: "{{ user_home }}/.local/bin/devcontainer"
@@ -84,8 +84,12 @@
 - name: Install the official Dev Container CLI
   community.general.npm:
     name: "{{ devcontainer_generator_cli_npm_package }}@{{ devcontainer_generator_cli_npm_version }}"
+    executable: "{{ fedora_npm_executable | default(omit) }}"
     global: true
     state: present
+  become: true
+  become_user: "{{ fedora_npm_user | default('root') }}"
+  environment: "{{ fedora_npm_environment | default({}) }}"
 
 - name: Install the engine-aware Dev Container CLI wrapper
   ansible.builtin.copy:

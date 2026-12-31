@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
-# Remove the RPMs that the playbook no longer installs on the GNOME hosts, on the
-# way to Fedora Silverblue. The playbook never removes them: run this script by
-# hand after the playbook. dnf asks for confirmation.
+# Remove the RPMs, and root's global npm packages, that the playbook no longer
+# installs on the GNOME hosts, on the way to Fedora Silverblue. The playbook never
+# removes them: run this script by hand after the playbook. dnf asks for
+# confirmation, npm does not.
 
 set -eu
 
@@ -9,8 +10,12 @@ set -eu
 UNUSED="arm-image-installer bridge-utils gnome-shell-extension-gsconnect playerctl plocate terminus-fonts"
 # Replaced by Homebrew: PACKAGE:COMMAND.
 HOMEBREW="bat:bat croc:croc entr:entr fastfetch:fastfetch fzf:fzf gh:gh git-delta:delta
-  htop:htop podman-compose:docker-compose rclone:rclone ripgrep:rg tealdeer:tldr
+  htop:htop nodejs22:node podman-compose:docker-compose rclone:rclone ripgrep:rg tealdeer:tldr
   tmux:tmux vim-enhanced:vim wget1-wget:wget wget2-wget:wget yt-dlp:yt-dlp zoxide:zoxide"
+# Global npm packages of root, replaced by those of Homebrew's Node: PACKAGE:COMMAND.
+# cline has no replacement: it is no longer used.
+NPM="opencode-ai:opencode @anthropic-ai/claude-code:claude cline: @devcontainers/cli:devcontainer"
+NPM_ROOT=/usr/local/lib/node_modules
 # Replaced by downloaded files: PACKAGE:PATH.
 FILES="liberation-fonts-all:/usr/local/share/fonts/liberation-fonts/LiberationMono-Regular.ttf
   vim-fugitive:$HOME/.vim/pack/plugins/opt/vim-fugitive/plugin/fugitive.vim"
@@ -86,15 +91,33 @@ done
 add_extension gnome-shell-extension-appindicator appindicatorsupport@rgcjonas.gmail.com
 add_extension gnome-shell-extension-status-icons status-icons@gnome-shell-extensions.gcampax.github.com
 
-if [ -z "$installed" ]; then
+npm_installed=""
+for entry in $NPM; do
+  [ -d "$NPM_ROOT/${entry%:*}" ] || continue
+  if [ -z "${entry#*:}" ] || [ -x "$HOMEBREW_BIN/${entry#*:}" ]; then
+    npm_installed="$npm_installed ${entry%:*}"
+  else
+    echo "Kept: npm ${entry%:*}, because Homebrew's Node does not provide it yet. Run the playbook first."
+  fi
+done
+
+if [ -z "$installed$npm_installed" ]; then
   echo "Nothing to remove."
   exit 0
 fi
 
-echo "Installed:$installed"
+[ -z "$npm_installed" ] || echo "Installed npm packages in $NPM_ROOT:$npm_installed"
+[ -z "$installed" ] || echo "Installed:$installed"
 if $apply; then
-  # shellcheck disable=SC2086 # One argument per package.
-  sudo dnf remove $installed
+  # Before dnf, which removes the npm that owns them.
+  if [ -n "$npm_installed" ]; then
+    # shellcheck disable=SC2086 # One argument per package.
+    sudo /usr/bin/npm uninstall --global --prefix "${NPM_ROOT%/lib/node_modules}" $npm_installed
+  fi
+  if [ -n "$installed" ]; then
+    # shellcheck disable=SC2086 # One argument per package.
+    sudo dnf remove $installed
+  fi
 else
   echo "Nothing was removed: add --apply to remove."
 fi

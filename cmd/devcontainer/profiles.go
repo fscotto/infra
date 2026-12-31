@@ -32,7 +32,7 @@ var profiles = map[string]profile{
 var agents = map[string]agent{
 	"codex":    {Package: "@openai/codex", Extension: "openai.chatgpt", Paths: []string{".codex"}},
 	"cline":    {Package: "cline", Extension: "saoudrizwan.claude-dev", Paths: []string{".cline", ".agents"}},
-	"opencode": {Package: "opencode-ai", Extension: "sst-dev.opencode", Paths: []string{".config/opencode", ".local/share/opencode", ".local/state/opencode"}},
+	"opencode": {Package: "@opencode/cli", Extension: "sst-dev.opencode", Paths: []string{".config/opencode", ".local/share/opencode", ".local/state/opencode"}},
 	"claude":   {Package: "@anthropic-ai/claude-code@2.1.312", Extension: "anthropic.claude-code", Paths: []string{".claude"}},
 	"gemini":   {Package: "@google/gemini-cli", Extension: "Google.geminicodeassist", Paths: []string{".gemini"}},
 }

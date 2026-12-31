@@ -114,8 +114,12 @@
   tags: [packages, npm, ai_agents]
   community.general.npm:
     name: "{{ item.value.npm_package }}"
+    executable: "{{ fedora_npm_executable | default(omit) }}"
     global: true
     state: latest
+  become: true
+  become_user: "{{ fedora_npm_user | default('root') }}"
+  environment: "{{ fedora_npm_environment | default({}) }}"
   register: ai_agent_npm_install
   retries: "{{ ai_agents_npm_install_retries }}"
   delay: "{{ ai_agents_npm_install_retry_delay }}"
@@ -131,8 +135,12 @@
   tags: [packages, npm, ai_agents]
   community.general.npm:
     name: "{{ item.value.npm_package }}"
+    executable: "{{ fedora_npm_executable | default(omit) }}"
     global: true
     state: absent
+  become: true
+  become_user: "{{ fedora_npm_user | default('root') }}"
+  environment: "{{ fedora_npm_environment | default({}) }}"
   loop: "{{ ai_agents | dict2items | selectattr('value.npm_package', 'defined') | list }}"
   when:
     - item.value.uninstall_enabled | bool

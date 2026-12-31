@@ -78,10 +78,6 @@ desktop_common_dotfiles:
     src: .bashrc.d/20-editor-desktop.sh
     dest: .bashrc.d/20-editor-desktop.sh
     mode: "0644"
-  - name: Bash VM helper fragment
-    src: .bashrc.d/30-runvm.sh
-    dest: .bashrc.d/30-runvm.sh
-    mode: "0644"
   - name: Bash Ansible playbook helper fragment
     src: .bashrc.d/50-ap.sh
     dest: .bashrc.d/50-ap.sh

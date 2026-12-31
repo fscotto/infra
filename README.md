@@ -791,6 +791,10 @@ outlive a logout: after the script removes its RPM, run `tmux kill-server` to re
 - Vim plugins come from Git, not from RPMs (`vim_plugin_source_plugins`).
 - Compose files run with `podman compose`, which calls Homebrew's `docker-compose` through
   the user's `podman.socket`. The `podman-compose` command goes away with its RPM.
+- Virtual machines run in the GNOME Boxes Flatpak, which has its own libvirt and QEMU.
+  Nothing migrates the machines of the system libvirt: their disks stay in
+  `/var/lib/libvirt/images` until you delete them. `runvm` needs the system libvirt, so
+  it is deployed only on Void.
 - The Liberation fonts are downloaded to `/usr/local/share/fonts`, like the Nerd Fonts.
 
 ### Bitwarden as SSH agent on Fedora

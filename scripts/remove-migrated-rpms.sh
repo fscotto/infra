@@ -16,6 +16,8 @@ HOMEBREW="bat:bat croc:croc entr:entr fastfetch:fastfetch fzf:fzf gh:gh git-delt
 # cline has no replacement: it is no longer used.
 NPM="opencode-ai:opencode @anthropic-ai/claude-code:claude cline: @devcontainers/cli:devcontainer"
 NPM_ROOT=/usr/local/lib/node_modules
+# Replaced by the GNOME Boxes Flatpak, which has its own libvirt and QEMU.
+VIRTUALIZATION="gnome-boxes libvirt qemu qemu-img qemu-tools virt-install virt-manager"
 # Replaced by downloaded files: PACKAGE:PATH.
 FILES="liberation-fonts-all:/usr/local/share/fonts/liberation-fonts/LiberationMono-Regular.ttf
   vim-fugitive:$HOME/.vim/pack/plugins/opt/vim-fugitive/plugin/fugitive.vim"
@@ -88,6 +90,13 @@ for entry in $FILES; do
     echo "Kept: ${entry%%:*}, because its replacement is missing. Run the playbook first."
   fi
 done
+if flatpak info org.gnome.Boxes >/dev/null 2>&1; then
+  for package in $VIRTUALIZATION; do
+    add_if_installed "$package"
+  done
+else
+  echo "Kept: virtualization packages, because the GNOME Boxes Flatpak is missing. Run the playbook first."
+fi
 add_extension gnome-shell-extension-appindicator appindicatorsupport@rgcjonas.gmail.com
 add_extension gnome-shell-extension-status-icons status-icons@gnome-shell-extensions.gcampax.github.com
 

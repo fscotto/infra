@@ -21,18 +21,12 @@ fedora_desktop_packages:
   - poppler-utils
   - hunspell
   - hunspell-it
-  - libvirt
   - mesa-vulkan-drivers
   - openssh-clients
   - pinentry-gnome3
   - podman
-  - qemu
-  - qemu-img
-  - qemu-tools
   - rsync
   - wl-clipboard
-  - virt-manager
-  - virt-install
   - wireplumber
   - zstd
 
@@ -117,6 +111,7 @@ fedora_flatpak_packages:
   - com.spotify.Client
   - io.mpv.Mpv
   - io.podman_desktop.PodmanDesktop
+  - org.gnome.Boxes
   - org.gnome.gitlab.somas.Apostrophe
   - org.gnome.meld
   - org.gnome.seahorse.Application
@@ -467,7 +462,7 @@ gnome_gsettings_settings:
   - schema: org.gnome.shell
     key: favorite-apps
     value: >-
-      ['org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'com.spotify.Client.desktop', 'org.mozilla.thunderbird.desktop', 'org.telegram.desktop.desktop', 'Cline.desktop', 'io.podman_desktop.PodmanDesktop.desktop', 'org.gnome.Ptyxis.desktop', 'virt-manager.desktop']
+      ['org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'com.spotify.Client.desktop', 'org.mozilla.thunderbird.desktop', 'org.telegram.desktop.desktop', 'Cline.desktop', 'io.podman_desktop.PodmanDesktop.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.Boxes.desktop']
   - schema: org.gnome.shell
     key: remember-mount-password
     value: "true"

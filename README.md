@@ -778,7 +778,14 @@ ansible-playbook ansible/site.yml --limit ikaros --tags homebrew --check --diff
 brew upgrade   # by hand, when you want: neither dnf nor the playbook does it
 ```
 
-Graphical applications see the new `PATH` after logging out and in again.
+Graphical applications see the new `PATH` after logging out and in again. tmux can
+outlive a logout: after the script removes its RPM, run `tmux kill-server` to restart it.
+
+- Root does not have Homebrew in its `PATH`: edit system files with `sudoedit`, or `sudo vi`.
+- Vim plugins come from Git, not from RPMs (`vim_plugin_source_plugins`).
+- Compose files run with `podman compose`, which calls Homebrew's `docker-compose` through
+  the user's `podman.socket`. The `podman-compose` command goes away with its RPM.
+- The Liberation fonts are downloaded to `/usr/local/share/fonts`, like the Nerd Fonts.
 
 ### Bitwarden as SSH agent on Fedora
 

@@ -229,8 +229,41 @@
     label: "{{ item }}"
   register: fedora_nerd_fonts_extract
 
-- name: Refresh system font cache after installing Fedora Nerd Fonts
+- name: Install the Liberation fonts
+  tags: [packages, fonts]
+  when: fedora_liberation_fonts_url is defined
+  block:
+    - name: Ensure the Liberation fonts directory exists
+      ansible.builtin.file:
+        path: /usr/local/share/fonts/liberation-fonts
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the Liberation fonts archive
+      ansible.builtin.get_url:
+        url: "{{ fedora_liberation_fonts_url }}"
+        dest: /usr/local/share/fonts/liberation-fonts/liberation-fonts.tar.gz
+        checksum: "{{ fedora_liberation_fonts_checksum }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Extract the Liberation fonts archive
+      ansible.builtin.unarchive:
+        src: /usr/local/share/fonts/liberation-fonts/liberation-fonts.tar.gz
+        dest: /usr/local/share/fonts/liberation-fonts
+        remote_src: true
+        owner: root
+        group: root
+        extra_opts: [--strip-components=1]
+      register: packages_fedora_liberation_fonts_extract
+      # A first dry run has no archive to read.
+      when: not ansible_check_mode
+
+- name: Refresh system font cache after installing Fedora fonts
   tags: [packages, fonts]
   ansible.builtin.command: fc-cache -f
   changed_when: false
-  when: fedora_nerd_fonts_extract is changed
+  when: fedora_nerd_fonts_extract is changed or packages_fedora_liberation_fonts_extract is changed

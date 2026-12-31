@@ -117,3 +117,24 @@
     HOME: "{{ user_home }}"
   changed_when: false
   when: "'bat' in (homebrew_formulae | default([]))"
+
+# `podman compose` runs docker-compose, which talks to Podman through its socket.
+- name: Provide the Podman socket to docker-compose
+  tags: [packages, homebrew, podman]
+  when: "'docker-compose' in (homebrew_formulae | default([]))"
+  block:
+    - name: Resolve the user ID for the Podman socket
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ username }}"
+
+    - name: Enable the rootless Podman socket
+      ansible.builtin.systemd:
+        name: podman.socket
+        scope: user
+        enabled: true
+        state: started
+      become: true
+      become_user: "{{ username }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[username][1] }}"

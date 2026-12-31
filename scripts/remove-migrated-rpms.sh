@@ -9,7 +9,11 @@ set -eu
 UNUSED="arm-image-installer bridge-utils gnome-shell-extension-gsconnect playerctl plocate terminus-fonts"
 # Replaced by Homebrew: PACKAGE:COMMAND.
 HOMEBREW="bat:bat croc:croc entr:entr fastfetch:fastfetch fzf:fzf gh:gh git-delta:delta
-  rclone:rclone ripgrep:rg tealdeer:tldr yt-dlp:yt-dlp zoxide:zoxide"
+  htop:htop podman-compose:docker-compose rclone:rclone ripgrep:rg tealdeer:tldr
+  tmux:tmux vim-enhanced:vim wget1-wget:wget wget2-wget:wget yt-dlp:yt-dlp zoxide:zoxide"
+# Replaced by downloaded files: PACKAGE:PATH.
+FILES="liberation-fonts-all:/usr/local/share/fonts/liberation-fonts/LiberationMono-Regular.ttf
+  vim-fugitive:$HOME/.vim/pack/plugins/opt/vim-fugitive/plugin/fugitive.vim"
 HOMEBREW_BIN=/home/linuxbrew/.linuxbrew/bin
 EXTENSIONS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 
@@ -70,6 +74,13 @@ for entry in $HOMEBREW; do
     add_if_installed "${entry%:*}"
   elif rpm -q "${entry%:*}" >/dev/null 2>&1; then
     echo "Kept: ${entry%:*}, because Homebrew does not provide it yet. Run the playbook first."
+  fi
+done
+for entry in $FILES; do
+  if [ -f "${entry#*:}" ]; then
+    add_if_installed "${entry%%:*}"
+  elif rpm -q "${entry%%:*}" >/dev/null 2>&1; then
+    echo "Kept: ${entry%%:*}, because its replacement is missing. Run the playbook first."
   fi
 done
 add_extension gnome-shell-extension-appindicator appindicatorsupport@rgcjonas.gmail.com

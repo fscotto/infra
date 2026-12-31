@@ -22,17 +22,14 @@ fedora_desktop_packages:
   - hunspell
   - hunspell-it
   - libvirt
-  - liberation-fonts
   - mesa-vulkan-drivers
   - openssh-clients
   - pinentry-gnome3
   - podman
-  - podman-compose
   - qemu
   - qemu-img
   - qemu-tools
   - rsync
-  - tmux
   - wl-clipboard
   - virt-manager
   - virt-install
@@ -43,14 +40,19 @@ fedora_desktop_packages:
 homebrew_formulae:
   - bat
   - croc
+  - docker-compose
   - entr
   - fastfetch
   - fzf
   - gh
   - git-delta
+  - htop
   - rclone
   - ripgrep
   - tealdeer
+  - tmux
+  - vim
+  - wget
   - yt-dlp
   - zoxide
 
@@ -60,10 +62,24 @@ fedora_excluded_packages:
   - entr
   - fzf
   - git-delta
+  - htop
   - ripgrep
+  - vim
+  - wget
   - zoxide
-vim_plugin_distro_packages:
-  - vim-fugitive
+
+# Vim comes from Homebrew, so its plugins cannot be RPMs.
+vim_plugin_distro_packages: []
+vim_plugin_source_plugins:
+  - name: fzf
+    repo: https://github.com/junegunn/fzf.git
+    version: v0.72.0
+  - name: fzf.vim
+    repo: https://github.com/junegunn/fzf.vim.git
+    version: 34a564c81f36047f50e593c1656f4580ff75ccca
+  - name: vim-fugitive
+    repo: https://github.com/tpope/vim-fugitive.git
+    version: 3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0
 
 fedora_removed_packages:
   - evolution
@@ -76,6 +92,9 @@ fedora_nerd_fonts:
   - Iosevka
   - UbuntuSans
   - NerdFontsSymbolsOnly
+fedora_liberation_fonts_url: >-
+  https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
+fedora_liberation_fonts_checksum: sha256:7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0
 
 fedora_flatpak_packages:
   - be.alexandervanhee.gradia

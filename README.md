@@ -801,7 +801,8 @@ Emacs is compiled in a Fedora container and installed in `~/.local/opt/emacs`
 (`emacs_authoring`). The first run takes about ten minutes. The playbook compiles it again
 only after a change of Emacs version, Fedora release or build script, or when a system
 update removed a library it needs: if Emacs stops starting after an update, run the
-playbook. Close Emacs first, because the old build is replaced.
+playbook. Close Emacs first, because the old build is replaced. The packages in
+`~/.emacs.d/elpa` are compiled again too, for the new version.
 
 - LaTeX lives in the Podman image `localhost/infra-latex`. `~/.local/bin/latexmk` and
   `~/.local/bin/lualatex` run it, so the PDF export of Org works as before. They see only

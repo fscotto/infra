@@ -94,6 +94,17 @@
           - "{{ emacs_authoring_prefix }}"
       changed_when: true
 
+    # Emacs loads native code over packages that another version byte-compiled, and the
+    # mix breaks: for example, macros of Emacs 30 and 31 name their variables differently.
+    - name: Compile the installed Emacs packages again
+      ansible.builtin.command:
+        argv:
+          - "{{ emacs_authoring_prefix }}/bin/emacs"
+          - --batch
+          - --eval=(progn (package-initialize) (package-recompile-all))
+        chdir: "{{ user_home }}"
+      changed_when: true
+
 - name: Add Emacs to the PATH and to the GNOME menu
   ansible.builtin.file:
     src: "{{ emacs_authoring_prefix }}/{{ item.src }}"

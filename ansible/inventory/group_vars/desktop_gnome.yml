@@ -1,4 +1,8 @@
 ---
+# On Silverblue /home is a link to /var/home, and systemd accepts no links in the path
+# of a mount.
+user_home: >-
+  {{ '/var' if ansible_facts['pkg_mgr'] | default('') == 'atomic_container' else '' }}/home/{{ username }}
 desktop_profile: gnome
 desktop_environment: gnome
 desktop_sessions_enabled: []
@@ -277,6 +281,11 @@ gnome_shell_extensions:
   - status-area-horizontal-spacing@mathematical.coffee.gmail.com
   - MaximizeWindowIntoNewWorkspace@kyleross.com
   - gnome-shell-extension-maximized-by-default@stiggimy.github.com
+
+# Applications in gnome_gsettings_settings that the image of Silverblue does not ship:
+# they are Flatpaks there, with the schema as application ID.
+gnome_flatpak_schemas: >-
+  {{ ['org.gnome.TextEditor'] if ansible_facts['pkg_mgr'] | default('') == 'atomic_container' else [] }}
 
 # GNOME preferences captured from ikaros' live session and shared by every GNOME
 # host. A host_vars list with the same name replaces this one entirely. GNOME

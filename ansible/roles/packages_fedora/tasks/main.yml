@@ -11,84 +11,57 @@
   loop_control:
     label: "{{ item.dest }}"
 
-- name: Configure Docker repository on Fedora
+- name: Collect the packages requested for the host
   tags: [packages]
-  ansible.builtin.yum_repository:
-    name: docker-ce-stable
-    description: Docker CE Stable - $basearch
-    baseurl: "https://download.docker.com/linux/fedora/$releasever/$basearch/stable"
-    enabled: true
-    gpgcheck: true
-    gpgkey: https://download.docker.com/linux/fedora/gpg
-    state: present
-  when:
-    - "'workstation_dev_fedora' in group_names"
-    - fedora_manage_docker_repo | default(false)
+  ansible.builtin.set_fact:
+    packages_fedora_requested: >-
+      {{
+        (
+          (common_packages | default([]))
+        + (fedora_packages_base | default([]))
+        + (
+            (fedora_docker_packages | default([]))
+            if 'workstation_dev_fedora' in group_names
+            else []
+          )
+        + (profile_packages | default([]))
+        + (
+            (fedora_desktop_packages | default([]))
+            if 'graphical_desktop' in group_names
+            else []
+          )
+        + (
+            (fedora_emacs_packages | default([]))
+            if (
+              emacs_enabled | default(false) | bool
+            )
+            else []
+          )
+        + (
+            (fedora_dev_packages | default([]))
+            if 'workstation_dev_fedora' in group_names
+            else []
+          )
+        + (
+            (workstation_dev_wsl_packages | default([]))
+            if 'workstation_dev_wsl' in group_names
+            else []
+          )
+        + (host_packages | default([]))
+        )
+        | difference(fedora_excluded_packages | default([]))
+        | unique
+      }}
 
-- name: Install distribution signing keys for Fedora desktop codecs
-  tags: [packages, heic, nvidia]
-  ansible.builtin.dnf:
-    name: distribution-gpg-keys
-    state: present
-  when: "'graphical_desktop' in group_names"
+# Fedora Silverblue and the other image-based variants have no dnf.
+- name: Manage RPM packages with dnf
+  ansible.builtin.import_tasks: dnf.yml
+  when: ansible_facts['pkg_mgr'] != 'atomic_container'
 
-- name: Import RPM Fusion Free signing key for Fedora desktop codecs
-  tags: [packages, heic, nvidia]
-  ansible.builtin.rpm_key:
-    key: /usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-free-fedora-2020
-    fingerprint: E9A491A3DE247814E7E067EAE06F8ECDD651FF2E
-    state: present
-  when: "'graphical_desktop' in group_names"
-
-# dnf downloads a package given as a URL on every run, even when it is already
-# installed, so look for the release package first.
-- name: Gather installed Fedora packages
-  tags: [packages, heic, nvidia]
-  ansible.builtin.package_facts:
-    manager: auto
-  when: "'graphical_desktop' in group_names"
-
-- name: Enable RPM Fusion Free for Fedora desktop codecs
-  tags: [packages, heic, nvidia]
-  ansible.builtin.dnf:
-    name: "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
-    state: present
-  when:
-    - "'graphical_desktop' in group_names"
-    - "'rpmfusion-free-release' not in ansible_facts['packages']"
-
-- name: Refresh dnf package metadata
+- name: Manage RPM packages with rpm-ostree
   tags: [packages]
-  ansible.builtin.dnf:
-    update_cache: true
-
-- name: Install HEIC decoder when RPM Fusion has a compatible build
-  tags: [packages, heic]
-  ansible.builtin.dnf:
-    name: libheif-freeworld
-    state: present
-    update_cache: true
-    # libheif-freeworld requires the exact libheif build.  RPM Fusion can lag
-    # Fedora Updates, so retry on later runs instead of blocking all desktop
-    # package convergence while the matching build is unavailable.
-    skip_broken: true
-  when: "'graphical_desktop' in group_names"
-
-- name: Install the Fedora package lists
-  tags: [packages]
-  ansible.builtin.import_tasks: package_lists.yml
-
-- name: Remove excluded Fedora packages
-  tags: [packages]
-  ansible.builtin.dnf:
-    name: "{{ fedora_removed_packages | default([]) }}"
-    state: absent
-  when: (fedora_removed_packages | default([])) | length > 0
-
-- name: Install the NVIDIA driver selected for the host
-  tags: [packages, nvidia]
-  ansible.builtin.import_tasks: nvidia.yml
-  when: (fedora_nvidia_packages | default([])) | length > 0
+  ansible.builtin.import_tasks: ostree.yml
+  when: ansible_facts['pkg_mgr'] == 'atomic_container'
 
 - name: Configure the local Ollama service and models
   tags: [packages, ollama]
@@ -160,6 +133,7 @@
     label: "{{ app.key }}"
   when:
     - "'graphical_desktop' in group_names"
+    - ansible_facts['pkg_mgr'] != 'atomic_container'
     - app.value.install_enabled | default(false) | bool
       or app.value.uninstall_enabled | default(false) | bool
 

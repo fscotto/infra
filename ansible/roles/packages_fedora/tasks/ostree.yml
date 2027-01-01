@@ -1,0 +1,36 @@
+---
+# The image already ships most of the packages. Every layered one slows down each
+# system update, so add only those that are missing. git-core, which it ships, is enough
+# to have git.
+- name: Look for requested packages missing from the image
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['rpm', '-q', '--whatprovides']
+        + (packages_fedora_requested | map('regex_replace', '^git$', 'git-core') | list)
+      }}
+  environment:
+    LC_ALL: C
+  register: packages_fedora_image
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+# --apply-live makes them usable without a reboot, so the next roles find them.
+- name: Layer the missing packages
+  ansible.builtin.command:
+    argv: "{{ ['rpm-ostree', 'install', '--idempotent', '--apply-live', '--assumeyes'] + packages_fedora_missing }}"
+  vars:
+    packages_fedora_missing: >-
+      {{
+        packages_fedora_image.stdout_lines
+        | map('regex_search', '^no package provides (.+)$', '\1')
+        | select | map('first') | list
+      }}
+  changed_when: true
+  when: packages_fedora_missing | length > 0
+
+- name: Install the NVIDIA driver selected for the host
+  tags: [nvidia]
+  ansible.builtin.import_tasks: nvidia_ostree.yml
+  when: (fedora_nvidia_packages | default([])) | length > 0

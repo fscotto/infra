@@ -1,0 +1,112 @@
+---
+# A repository file instead of the rpmfusion-nonfree-release package: a layered
+# package tied to one Fedora release would block the upgrade to the next.
+- name: Enable RPM Fusion Nonfree for the NVIDIA driver
+  ansible.builtin.yum_repository:
+    name: "{{ item.name }}"
+    description: RPM Fusion Nonfree
+    file: rpmfusion-nonfree
+    metalink: "https://mirrors.rpmfusion.org/metalink?repo={{ item.repo }}-$releasever&arch=$basearch"
+    gpgcheck: true
+    gpgkey: file:///usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-nonfree-fedora-2020
+  loop:
+    - name: rpmfusion-nonfree
+      repo: nonfree-fedora
+    - name: rpmfusion-nonfree-updates
+      repo: nonfree-fedora-updates-released
+  loop_control:
+    label: "{{ item.name }}"
+
+# The first deployment is the one of the next boot.
+- name: Read what the next boot already has
+  ansible.builtin.command:
+    argv: [rpm-ostree, status, --json]
+  register: packages_fedora_nvidia_status
+  check_mode: false
+  changed_when: false
+
+- name: Collect the layered packages
+  ansible.builtin.set_fact:
+    packages_fedora_nvidia_layered: "{{ packages_fedora_nvidia_next['requested-packages'] }}"
+    packages_fedora_nvidia_local: "{{ packages_fedora_nvidia_next['requested-local-packages'] }}"
+  vars:
+    packages_fedora_nvidia_next: "{{ (packages_fedora_nvidia_status.stdout | from_json).deployments | first }}"
+
+- name: Install the module build tools
+  ansible.builtin.command:
+    argv: [rpm-ostree, install, --idempotent, --apply-live, --assumeyes, akmods]
+  changed_when: true
+  when: "'akmods' not in packages_fedora_nvidia_layered"
+
+- name: Prepare the module signing key
+  ansible.builtin.import_tasks: nvidia_signing.yml
+  when: not (ansible_check_mode and 'akmods' not in packages_fedora_nvidia_layered)
+
+- name: Install the NVIDIA driver in the next boot
+  when:
+    - not ansible_check_mode
+    - packages_fedora_nvidia_loadable | bool
+    - >-
+      fedora_nvidia_packages | difference(packages_fedora_nvidia_layered) | length > 0
+      or packages_fedora_nvidia_local | select('match', 'akmods-keys-') | length == 0
+  block:
+    - name: Ensure the directory of the signing key package exists
+      ansible.builtin.file:
+        path: /var/cache/akmods-keys
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Copy the definition of the signing key package
+      ansible.builtin.copy:
+        src: akmods-keys.spec
+        dest: /var/cache/akmods-keys/akmods-keys.spec
+        owner: root
+        group: root
+        mode: "0600"
+
+    # The image has no rpmbuild.
+    - name: Build the signing key package in a container
+      ansible.builtin.command:
+        argv:
+          - podman
+          - run
+          - --rm
+          - --security-opt=label=disable
+          - --volume=/var/cache/akmods-keys:/build
+          - --volume=/etc/pki/akmods:/etc/pki/akmods:ro
+          - "registry.fedoraproject.org/fedora:{{ ansible_facts['distribution_major_version'] }}"
+          - sh
+          - -c
+          - dnf -y install rpm-build && rpmbuild -bb --define '_rpmdir /build' /build/akmods-keys.spec
+        creates: /var/cache/akmods-keys/noarch/akmods-keys-1-1.noarch.rpm
+
+    # One transaction, because each one builds the system again.
+    - name: Layer the signing key and the NVIDIA driver
+      ansible.builtin.command:
+        argv: >-
+          {{
+            ['rpm-ostree', 'install', '--idempotent', '--assumeyes']
+            + fedora_nvidia_packages
+            + (
+                []
+                if packages_fedora_nvidia_local | select('match', 'akmods-keys-') | list
+                else ['/var/cache/akmods-keys/noarch/akmods-keys-1-1.noarch.rpm']
+              )
+          }}
+      changed_when: true
+
+    # On Fedora Workstation the driver package does this.
+    - name: Disable the free NVIDIA drivers
+      ansible.builtin.command:
+        argv:
+          - rpm-ostree
+          - kargs
+          - --append-if-missing=rd.driver.blacklist=nouveau,nova_core
+          - --append-if-missing=modprobe.blacklist=nouveau,nova_core
+      changed_when: true
+
+    - name: Ask for a reboot
+      ansible.builtin.debug:
+        msg: The NVIDIA driver starts working after a reboot.

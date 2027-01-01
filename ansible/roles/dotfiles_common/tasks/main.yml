@@ -137,6 +137,8 @@
     name: git
     state: present
   when:
+    # Silverblue ships it, and has no package module.
+    - ansible_facts['pkg_mgr'] != 'atomic_container'
     - vim_plugins_enabled | default(false)
     - (vim_plugin_source_plugins | default([])) | length > 0
 

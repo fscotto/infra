@@ -83,8 +83,8 @@ ikaros must be boring
 nymph is allowed to break
 ```
 
-`ikaros` usa Fedora Workstation/GNOME come desktop personale stabile; `nymph` usa lo stesso
-target Fedora Workstation/GNOME come laptop. I gruppi legacy `void` e `desktop` restano alias di
+`ikaros` usa Fedora Workstation/GNOME come desktop personale stabile; `nymph` è il
+portatile, con lo stesso target GNOME, in migrazione a Fedora Silverblue. I gruppi legacy `void` e `desktop` restano alias di
 compatibilita per eventuali host Void futuri mentre i nuovi assi sono
 `platform_*`, `role_*` e `desktop_*`.
 
@@ -121,7 +121,7 @@ Il piano di implementazione, con prerequisiti espliciti, e in `AGENTS.md`.
 Target operativi:
 
 - `ikaros`: Fedora Workstation + GNOME, desktop personale stabile/floating.
-- `nymph`: Fedora Workstation + GNOME, laptop, clone di `ikaros` (stessi gruppi e variabili) ma solo client SSH.
+- `nymph`: Fedora Silverblue (in migrazione da Workstation) + GNOME, laptop, clone di `ikaros` (stessi gruppi e variabili) ma solo client SSH.
 
 Il profilo Void desktop resta disponibile come modello riutilizzabile per host
 futuri e usa esclusivamente `desktop_environment: minimal`: Sway e il default,
@@ -626,7 +626,7 @@ rocky_server -> dotfiles_common + profile_server (dopo platform_rocky)
 Questo significa che, allo stato attuale:
 
 - `ikaros` riceve Fedora Workstation/GNOME come target desktop personale stabile
-- `nymph` riceve Fedora Workstation/GNOME come target laptop
+- `nymph` riceve Fedora Silverblue/GNOME come target laptop
 - il profilo Void resta selezionabile tramite `platform_void + graphical_desktop` per host futuri
 - `deadalus` riceve il profilo Fedora WSL tramite play dev dedicati
 - il server Rocky (`prometheus`) e gestito con pacchetti, servizi, dotfiles server e firewalld

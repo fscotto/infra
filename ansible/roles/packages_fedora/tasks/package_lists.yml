@@ -3,46 +3,6 @@
 # transaction on a clean installation, while an upgraded host keeps the old
 # build forever. Install only what the repositories still offer, then remove the
 # leftovers, so both kinds of host end up with the same packages.
-- name: Collect the packages requested for the host
-  ansible.builtin.set_fact:
-    packages_fedora_requested: >-
-      {{
-        (
-          (common_packages | default([]))
-        + (fedora_packages_base | default([]))
-        + (
-            (fedora_docker_packages | default([]))
-            if 'workstation_dev_fedora' in group_names
-            else []
-          )
-        + (profile_packages | default([]))
-        + (
-            (fedora_desktop_packages | default([]))
-            if 'graphical_desktop' in group_names
-            else []
-          )
-        + (
-            (fedora_emacs_packages | default([]))
-            if (
-              emacs_enabled | default(false) | bool
-            )
-            else []
-          )
-        + (
-            (fedora_dev_packages | default([]))
-            if 'workstation_dev_fedora' in group_names
-            else []
-          )
-        + (
-            (workstation_dev_wsl_packages | default([]))
-            if 'workstation_dev_wsl' in group_names
-            else []
-          )
-        + (host_packages | default([]))
-        )
-        | difference(fedora_excluded_packages | default([]))
-        | unique
-      }}
 
 # Entries can be virtual names (gnupg, libasan), so match every provided name and
 # not only package names. basesystem is always in the Fedora repository: when it

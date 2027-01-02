@@ -361,6 +361,25 @@ gnome_gsettings_settings:
   - schema: org.gnome.TextEditor
     key: tab-width
     value: "uint32 4"
+  - schema: org.gnome.desktop.app-folders
+    key: folder-children
+    value: "['System', 'Utilities', 'YaST', 'Pardus', '87afc685-d69f-41d0-ae09-0463f9fed02c']"
+  - schema: org.gnome.desktop.app-folders.folder
+    path: /org/gnome/desktop/app-folders/folders/System/
+    key: apps
+    value: "['org.gnome.baobab.desktop', 'org.gnome.DiskUtility.desktop', 'org.gnome.Logs.desktop', 'org.freedesktop.MalcontentControl.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.seahorse.Application.desktop', 'com.github.tchx84.Flatseal.desktop']"
+  - schema: org.gnome.desktop.app-folders.folder
+    path: /org/gnome/desktop/app-folders/folders/Utilities/
+    key: apps
+    value: "['org.gnome.Decibels.desktop', 'org.gnome.Connections.desktop', 'org.gnome.Papers.desktop', 'org.gnome.font-viewer.desktop', 'org.gnome.Loupe.desktop']"
+  - schema: org.gnome.desktop.app-folders.folder
+    path: /org/gnome/desktop/app-folders/folders/87afc685-d69f-41d0-ae09-0463f9fed02c/
+    key: apps
+    value: "['ai-media-facefusion.desktop', 'ai-media-rvc.desktop']"
+  - schema: org.gnome.desktop.app-folders.folder
+    path: /org/gnome/desktop/app-folders/folders/87afc685-d69f-41d0-ae09-0463f9fed02c/
+    key: name
+    value: "'Sound & Video'"
   - schema: org.gnome.desktop.background
     key: picture-options
     value: "'zoom'"
@@ -469,7 +488,7 @@ gnome_gsettings_settings:
   - schema: org.gnome.shell
     key: app-picker-layout
     value: >-
-      [{'System': <{'position': <0>}>, 'Utilities': <{'position': <1>}>, 'org.fedoraproject.MediaWriter.desktop': <{'position': <2>}>, 'org.gnome.Contacts.desktop': <{'position': <3>}>, 'org.gnome.Calendar.desktop': <{'position': <4>}>, 'org.gnome.Calculator.desktop': <{'position': <5>}>, 'org.gnome.Weather.desktop': <{'position': <6>}>, 'org.gnome.clocks.desktop': <{'position': <7>}>, 'org.gnome.Maps.desktop': <{'position': <8>}>, 'org.gnome.SimpleScan.desktop': <{'position': <9>}>, 'org.gnome.TextEditor.desktop': <{'position': <10>}>, 'org.gnome.Settings.desktop': <{'position': <11>}>, 'org.gnome.Boxes.desktop': <{'position': <12>}>, 'org.gnome.Showtime.desktop': <{'position': <13>}>, 'org.gnome.Snapshot.desktop': <{'position': <14>}>, 'org.gnome.Characters.desktop': <{'position': <15>}>, 'org.gnome.Tour.desktop': <{'position': <16>}>, 'org.gnome.Yelp.desktop': <{'position': <17>}>, 'org.gnome.Software.desktop': <{'position': <18>}>, 'be.alexandervanhee.gradia.desktop': <{'position': <19>}>, 'com.github.jeromerobert.pdfarranger.desktop': <{'position': <20>}>, 'org.onlyoffice.desktopeditors.desktop': <{'position': <21>}>, 'org.gnome.meld.desktop': <{'position': <22>}>, 'com.mattjakeman.ExtensionManager.desktop': <{'position': <23>}>}, {'org.raspberrypi.rpi-imager.desktop': <{'position': <0>}>, 'com.nextcloud.desktopclient.nextcloud.desktop': <{'position': <1>}>, 'syncthing-ui.desktop': <{'position': <2>}>, 'emacs.desktop': <{'position': <3>}>, 'emacs-client.desktop': <{'position': <4>}>, 'chatgpt.desktop': <{'position': <5>}>, 'org.gnome.gitlab.somas.Apostrophe.desktop': <{'position': <6>}>, 'io.mpv.Mpv.desktop': <{'position': <7>}>, 'htop.desktop': <{'position': <8>}>, 'ai-media-facefusion.desktop': <{'position': <9>}>, 'ai-media-rvc.desktop': <{'position': <10>}>}]
+      [{'System': <{'position': <0>}>, 'Utilities': <{'position': <1>}>, '87afc685-d69f-41d0-ae09-0463f9fed02c': <{'position': <2>}>, 'org.fedoraproject.MediaWriter.desktop': <{'position': <3>}>, 'org.gnome.Contacts.desktop': <{'position': <4>}>, 'org.gnome.Calendar.desktop': <{'position': <5>}>, 'org.gnome.Calculator.desktop': <{'position': <6>}>, 'org.gnome.Weather.desktop': <{'position': <7>}>, 'org.gnome.clocks.desktop': <{'position': <8>}>, 'org.gnome.Maps.desktop': <{'position': <9>}>, 'org.gnome.SimpleScan.desktop': <{'position': <10>}>, 'org.gnome.TextEditor.desktop': <{'position': <11>}>, 'org.gnome.Settings.desktop': <{'position': <12>}>, 'org.gnome.Showtime.desktop': <{'position': <13>}>, 'org.gnome.Snapshot.desktop': <{'position': <14>}>, 'org.gnome.Characters.desktop': <{'position': <15>}>, 'org.gnome.Tour.desktop': <{'position': <16>}>, 'org.gnome.Yelp.desktop': <{'position': <17>}>, 'org.gnome.Software.desktop': <{'position': <18>}>, 'be.alexandervanhee.gradia.desktop': <{'position': <19>}>, 'com.github.jeromerobert.pdfarranger.desktop': <{'position': <20>}>, 'org.onlyoffice.desktopeditors.desktop': <{'position': <21>}>, 'org.gnome.meld.desktop': <{'position': <22>}>, 'com.mattjakeman.ExtensionManager.desktop': <{'position': <23>}>}, {'com.bitwarden.desktop.desktop': <{'position': <0>}>, 'org.raspberrypi.rpi-imager.desktop': <{'position': <1>}>, 'com.nextcloud.desktopclient.nextcloud.desktop': <{'position': <2>}>, 'syncthing-ui.desktop': <{'position': <3>}>, 'emacs.desktop': <{'position': <4>}>, 'emacsclient.desktop': <{'position': <5>}>, 'org.gnome.gitlab.somas.Apostrophe.desktop': <{'position': <6>}>, 'io.mpv.Mpv.desktop': <{'position': <7>}>}]
   - schema: org.gnome.shell
     key: disabled-extensions
     value: >-

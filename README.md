@@ -818,6 +818,39 @@ playbook. Close Emacs first, because the old build is replaced. The packages in
 ansible-playbook ansible/site.yml --limit ikaros --tags emacs --check --diff
 ```
 
+### Installing a GNOME host on Silverblue
+
+The same playbook and host entry work on Fedora Workstation, with `dnf`, and on Fedora
+Silverblue, with `rpm-ostree`. `nymph` is moving to Silverblue; `ikaros` stays on
+Workstation.
+
+After the installation, with the same user name as in the inventory, update the system
+and reboot:
+
+```bash
+rpm-ostree upgrade
+systemctl reboot
+```
+
+`git` is already in the image. Ansible is not: install it in the home, from the
+directory of this repository.
+
+```bash
+python3 -m venv ~/.local/share/ansible
+~/.local/share/ansible/bin/pip install ansible
+export PATH="$HOME/.local/share/ansible/bin:$PATH"
+ansible-galaxy collection install -r ansible/collections/requirements.yml
+ansible-playbook ansible/site.yml --limit nymph -K
+```
+
+- The playbook layers only what the image lacks: `libgccjit`, which brings `gcc` and
+  `make`, and the NVIDIA driver on `nymph`. Every layered package makes updates slower.
+- HEIC photos are not supported: `libheif-freeworld` must match the exact `libheif` of the
+  image and would block its updates.
+- The NVIDIA driver works after a reboot. With Secure Boot, the first run prints how to
+  enroll the signing key, as on Workstation. A package made on the host, `akmods-keys`,
+  hands the key to `rpm-ostree`, which builds and signs the module at every update.
+
 ### Bitwarden as SSH agent on Fedora
 
 `ikaros` and `nymph` install the Bitwarden Flatpak and use it as the SSH agent.

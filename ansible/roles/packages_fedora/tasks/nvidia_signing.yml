@@ -1,0 +1,41 @@
+---
+# The key must exist before akmods builds the module, or the module is unsigned.
+- name: Create the local module signing key
+  ansible.builtin.command:
+    cmd: kmodgenca -a
+    creates: /etc/pki/akmods/certs/public_key.der
+
+- name: Read the Secure Boot state
+  ansible.builtin.command: mokutil --sb-state
+  register: packages_fedora_nvidia_secure_boot
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+# Match the text: the exit code meaning is inverted between mokutil versions.
+- name: Check whether the module signing key is enrolled
+  ansible.builtin.command: mokutil --test-key /etc/pki/akmods/certs/public_key.der
+  environment:
+    LC_ALL: C
+  register: packages_fedora_nvidia_signing_key
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+- name: Decide whether the NVIDIA module can be loaded
+  ansible.builtin.set_fact:
+    packages_fedora_nvidia_loadable: >-
+      {{
+        'SecureBoot enabled' not in packages_fedora_nvidia_secure_boot.stdout
+        or 'is already enrolled' in packages_fedora_nvidia_signing_key.stdout
+      }}
+
+# Enrollment needs a password and a confirmation at boot. The driver disables
+# nouveau, so installing it first would leave the GPU without any driver.
+- name: Explain how to enroll the module signing key
+  ansible.builtin.debug:
+    msg: >-
+      NVIDIA driver NOT installed: Secure Boot is enabled and the akmods key is
+      not enrolled. Run "sudo mokutil --import /etc/pki/akmods/certs/public_key.der",
+      reboot, choose "Enroll MOK", then run the playbook again.
+  when: not (packages_fedora_nvidia_loadable | bool)

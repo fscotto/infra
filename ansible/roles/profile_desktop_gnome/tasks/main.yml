@@ -141,6 +141,26 @@
     (gnome_tmux_plugin_install.stdout | default('')) is search('download success') or
     (gnome_tmux_plugin_install.stderr | default('')) is search('download success')
 
+# Silverblue installs these applications as Flatpaks, which keep their own settings.
+- name: Configure the GNOME applications that Silverblue ships as Flatpaks
+  tags: [gnome]
+  community.general.ini_file:
+    path: "{{ user_home }}/.var/app/{{ item.schema }}/config/glib-2.0/settings/keyfile"
+    section: "{{ item.schema | replace('.', '/') }}"
+    option: "{{ item.key }}"
+    value: "{{ item.value }}"
+    no_extra_spaces: true
+    mode: "0600"
+  become: true
+  become_user: "{{ username }}"
+  loop: >-
+    {{
+      gnome_gsettings_settings | default([])
+      | selectattr('schema', 'in', gnome_flatpak_schemas | default([]))
+    }}
+  loop_control:
+    label: "{{ item.schema }} {{ item.key }}"
+
 - name: Gather GNOME desktop user account data
   tags: [gnome]
   ansible.builtin.getent:
@@ -173,7 +193,11 @@
       - "{{ item.key }}"
   become_user: "{{ username }}"
   environment: "{{ gnome_gsettings_environment }}"
-  loop: "{{ gnome_gsettings_settings | default([]) }}"
+  loop: >-
+    {{
+      gnome_gsettings_settings | default([])
+      | rejectattr('schema', 'in', gnome_flatpak_schemas | default([]))
+    }}
   loop_control:
     label: >-
       {{ item.schema }}{{ ':' ~ item.path if item.path is defined else '' }} {{ item.key }}
